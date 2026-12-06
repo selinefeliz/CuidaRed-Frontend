@@ -24,16 +24,34 @@ function useConsulta<T>(ruta: string | null, token: string, revision: number, co
   const [resultado, setResultado] = useState<Consulta<T>>()
   const [reintento, setReintento] = useState(0)
   const clave = ruta ? `${ruta}|${consulta ?? ''}` : null
+  const esCatalogo = !!ruta && (/^\/catalogos\//.test(ruta) || /\/cuidados\/tipos-necesidad(?:\?|$)/.test(ruta))
+  useEffect(() => {
+    if (!esCatalogo) return
+    const renovar = () => {
+      if (document.visibilityState !== 'hidden' && conexionReal()) setReintento((n) => n + 1)
+    }
+    // Renovar las opciones sin desmontar el formulario ni descartar su borrador.
+    window.addEventListener('focus', renovar)
+    document.addEventListener('visibilitychange', renovar)
+    const intervalo = window.setInterval(renovar, 30_000)
+    return () => {
+      window.removeEventListener('focus', renovar)
+      document.removeEventListener('visibilitychange', renovar)
+      window.clearInterval(intervalo)
+    }
+  }, [esCatalogo, ruta])
   useEffect(() => {
     if (!ruta || !clave || !enLinea) return
     let vigente = true
     const respuesta = consulta === undefined ? api<T>(ruta, token) : apiPage(ruta, token, JSON.parse(consulta) as CollectionQuery)
     void respuesta.then(
       (datos) => { if (vigente) setResultado({ clave, token, revision, datos: datos as T }) },
-      (fallo: unknown) => { if (vigente) setResultado({ clave, token, revision, error: true, fallo }) },
+      (fallo: unknown) => { if (vigente) setResultado((anterior) => ({ clave, token, revision, error: true, fallo,
+        ...(esCatalogo && anterior?.clave === clave && anterior.token === token && { datos: anterior.datos }),
+      })) },
     )
     return () => { vigente = false }
-  }, [ruta, clave, token, revision, reintento, consulta, enLinea])
+  }, [ruta, clave, token, revision, reintento, consulta, enLinea, esCatalogo])
   const actual = clave && resultado?.clave === clave && resultado.token === token ? resultado : undefined
   return { datos: actual?.datos, error: actual?.error, fallo: actual?.fallo, revisionConsultada: actual?.revision, sinConexion: !enLinea, reintentar: () => setReintento((n) => n + 1) }
 }
@@ -164,15 +182,25 @@ function CampoCedula({ value: inicial, ...props }: Campo) {
     maxLength={13} minLength={13} pattern="[0-9]{3}-[0-9]{7}-[0-9]" placeholder="000-0000000-0" />
 }
 
+/** Una renovación del catálogo no descarta una opción ya elegida en el borrador. */
+function CampoSeleccion({ options = [], value: inicial, optional, placeholder, ...props }: Campo) {
+  const [seleccion, setSeleccion] = useState(inicial ?? '')
+  const [elegida, setElegida] = useState<OpcionRadio | undefined>(() => options.find(o => o.value === seleccion))
+  const vigente = options.find(o => o.value === seleccion)
+  const visibles = !seleccion || vigente ? options : [...options, elegida ?? { value: seleccion, label: seleccion }]
+  return <SelectField name={props.name} label={props.label} hint={props.hint} disabled={props.disabled} required={!optional}
+    value={seleccion} onChange={e => { setElegida(options.find(o => o.value === e.target.value)); setSeleccion(e.target.value) }}
+    options={optional ? [{ value: '', label: placeholder ?? 'Sin seleccionar' }, ...visibles] : visibles}
+    placeholder={tr(optional ? undefined : placeholder ?? 'Selecciona una opción')} />
+}
+
 function CampoFormulario({ name, label, type, options, value, optional, checked, disabled, hint, placeholder, max, min, maxNumber, step, inputMode, autoComplete, tarjetas, formato }: Campo) {
   const compartido = { name, label, hint, disabled, required: !optional }
   if (formato === 'cedula') return <CampoCedula name={name} label={tr(label)} hint={tr(hint)} value={value} optional={optional} disabled={disabled} />
   const minLength = typeof min === 'number' && (type === undefined || type === 'text' || type === 'textarea') ? min : undefined
   if (options && tarjetas) return <OpcionesRadio {...compartido} options={options} variante={tarjetas} defaultValue={value} />
   if (options) {
-    return <SelectField {...compartido} defaultValue={value ?? ''}
-      options={optional ? [{ value: '', label: placeholder ?? 'Sin seleccionar' }, ...options] : options}
-      placeholder={tr(optional ? undefined : placeholder ?? 'Selecciona una opción')} />
+    return <CampoSeleccion name={name} label={label} hint={hint} disabled={disabled} optional={optional} value={value} options={options} placeholder={placeholder} />
   }
   if (type === 'checkbox') return <Checkbox {...compartido} defaultChecked={checked} value={value ?? 'true'} />
   if (type === 'textarea') return <TextareaField {...compartido} defaultValue={value} minLength={minLength} maxLength={max} placeholder={tr(placeholder)} />

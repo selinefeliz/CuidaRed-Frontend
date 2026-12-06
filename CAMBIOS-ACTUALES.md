@@ -1,5 +1,39 @@
 # Cambios actuales
 
+## 05/12/2026 — Verificación para publicar la integración
+
+- Batería completa de acceso conectado: 571 recorridos aprobados en móvil/escritorio y 83 variantes omitidas según las reglas de las suites, sin fallos. Se verifican catálogos publicados, persistencia offline, recuperación de límites HTTP, Ayuda, acceso, visitas, agenda, soporte y suscripciones con servicios interceptados.
+- Aprobadas 236 pruebas de componentes y 101 pruebas de dominio. Tipos, lint sin errores, compilación de producción y presupuesto de caché PWA correctos: 4,01 MB de 50 MB. Se conservan las advertencias previas de lint/compilación.
+- Publicación coordinada con CuidaRed-Backend #13 (CUIDARED-021/022, catálogos y sesiones) y el backoffice en main. No se incluyen credenciales, entornos, resultados de pruebas ni originales de imágenes sin referencias; no se certifica entrega real de correo/push mediante las pruebas simuladas.
+
+## 05/12/2026 — Catálogos administrables en formularios conectados
+
+- Necesidades obtiene sugerencias de unidades desde `/catalogos/unidades`; los contactos consultan `/catalogos/parentescos` y el expediente utiliza `/catalogos/condiciones-generales`. Las opciones editables llegan de la API sin sustituir fallos por listas escritas en el código. Unidades y parentescos conservan su contrato de texto; las condiciones conservan el código estable. La opción de describir otra condición mantiene su funcionamiento.
+- `useDatos` renueva los catálogos y los tipos de necesidades enriquecidos al volver a la pestaña, recuperar la conexión y cada treinta segundos mientras la pantalla esté visible y conectada. La renovación conserva el formulario, su texto y las selecciones; ante un fallo temporal conserva la última copia recibida de ese formulario. No añade consultas periódicas a las entidades operativas ni vacía capturas offline.
+- Los desplegables del formulario conservan una opción ya elegida si deja de estar publicada durante la edición. El servidor mantiene la validación final de vigencia y permisos; no se inventan nuevas opciones ni se cambia la cuenta del usuario.
+- Validación: 236 pruebas de componentes aprobadas, incluidos cuatro escenarios nuevos de renovación/borradores/offline; 36 recorridos de expedientes, visitas, agenda y configuración aprobados en móvil/escritorio, incluidos los dos nuevos de catálogos publicados. Tipos, compilación Vite/PWA y presupuesto de caché correctos; lint sin errores (advertencias previas de exportaciones de Fast Refresh). API y Auth simuladas, sin altas remotas.
+
+## 05/12/2026 — Espera recuperable ante límites de la API
+
+- `client.ts` interpreta HTTP 429 y `Retry-After` en segundos o fecha HTTP. Solo pausa toda la API cuando el servidor declara `X-RateLimit-Scope: api`; sin esa cabecera, la espera afecta únicamente a la ruta limitada, sin sus filtros. Una cuota del asistente o de invitaciones no bloquea cuidados. La pausa es efímera por pestaña, no persiste datos ni reenvía automáticamente creaciones, ediciones o eliminaciones; el usuario conserva el reintento explícito. Una cabecera ausente o inválida usa sesenta segundos.
+- El mensaje de `RATE_LIMITED` indica que hay que esperar, en lugar de atribuir el fallo a la conexión o a invitaciones que quizá no se hicieron. Se reutiliza su traducción existente al inglés.
+- El seguimiento de Soporte comparte el cliente y la señal de cancelación; su reconexión espera el plazo indicado por el servidor cuando recibe 429, sin insistir cada cinco segundos. Se mantienen el formulario y sus mensajes.
+- Pruebas dirigidas: diez escenarios con reloj y transporte simulados verifican espera numérica/fecha, aislamiento entre APIs y rutas, pausa global por IP aunque cambie la identidad, respuestas concurrentes, caducidad, mensajes y ausencia de reenvío/eventos de éxito de escrituras rechazadas.
+- Validación: 232 pruebas de componentes y 12 recorridos de API/Soporte en móvil y escritorio aprobados; comprobación de tipos y lint de los archivos modificados sin errores. Las regresiones de navegador interceptan los servicios externos y no crean solicitudes reales.
+
+## 05/12/2026 — Menú de Ayuda móvil
+
+- Panel sólido con acciones del mismo ancho y controles táctiles; abre sobre la barra inferior y desplaza solo la lista en pantallas de poca altura. El botón/logo cerrado queda visualmente oculto mientras se usa el menú o el chat, con retorno del foco al cerrar.
+- Preguntas frecuentes se abre dentro de Aprende a usar CuidaRed y regresa a esa pantalla; se mantienen sus rutas, búsqueda y respuestas. Asistente operativo utiliza Material Symbols smart_toy y Soporte conserva support_agent; SVG local, sin dependencias nuevas.
+- Pruebas de navegación, tamaños 320/390/768/1280, zoom de texto, movimiento reducido y conversación operativa incluidas en la revisión.
+
+## 05/12/2026 — Correcciones aprobadas de registro offline y ajuste adaptable
+
+- Necesidades reutiliza el catálogo enriquecido ya cargado; alta offline y cambios de estado se guardan por identidad en IndexedDB antes del aviso de éxito local. Reabrir conserva el UUID y los rechazos/reintentos; solo se elimina la operación confirmada o descartada. La cola de Visitas conserva su formato y aislamiento.
+- Visitas, Solicitudes y Agenda ajustan sus contenedores y textos largos a pantallas de 320 a 1440 px, con botones y segmentos sin desborde. Se restaura la activación de avisos push en la pantalla nueva de notificaciones.
+- Se conserva la sección de retorno de la portada al salir de Crear cuenta y se compactan los formularios de acceso en escritorio manteniendo campos táctiles y texto legible. Pruebas anteriores actualizadas a las vistas y al formulario de necesidad por pasos vigentes.
+- Las verificaciones y capturas de la revisión quedan en la matriz actualizada y su paquete de evidencias. Servicios externos se simulan en pruebas de navegador; no se certifica aquí recepción real de correo/push ni instalación física.
+
 ## 03/12/2026 — Asistente con interacción de conversación
 
 - Mensajes propios a la derecha y respuestas a la izquierda con el logo CuidaRed, escritura libre, indicador de respuesta y consultas rápidas desplegables. Se retiran el selector permanente de contexto y el texto técnico de Gemini del panel.

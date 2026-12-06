@@ -73,8 +73,8 @@ export function CasillaLegal({ checked, onChange, error }: { checked: boolean; o
  * Requisitos de la contraseña con en vivo (círculo gris pendiente, check verde cumplido) (política de contraseñas robustas). Incluye, si se pasa
  * `confirmar`, la comprobación de que ambas contraseñas coinciden.
  */
-export function RequisitosPassword({ password, confirmar, id }: { password: string; confirmar?: string; id?: string }) {
-  const reglas: RequisitoContrasenaDatos[] = REGLAS_PASSWORD.map((r) => ({ id: r.id, texto: r.texto, cumplido: r.ok(password) }))
-  if (confirmar !== undefined) reglas.push({ id: 'coinciden', texto: 'Ambas contraseñas coinciden', cumplido: !!confirmar && confirmar === password })
+export function RequisitosPassword({ password, confirmar, id, compacto = false }: { password: string; confirmar?: string; id?: string; compacto?: boolean }) {
+  const reglas: RequisitoContrasenaDatos[] = REGLAS_PASSWORD.map((r) => ({ id: r.id, texto: compacto ? (r.id === 'simbolo' ? 'Un símbolo (! @ # $)' : r.id === 'mayus' ? 'Una mayúscula' : r.id === 'minus' ? 'Una minúscula' : r.texto) : r.texto, cumplido: r.ok(password) }))
+  if (confirmar !== undefined) reglas.push({ id: 'coinciden', texto: compacto ? 'Contraseñas iguales' : 'Ambas contraseñas coinciden', cumplido: !!confirmar && confirmar === password })
   return <RequisitosContrasena id={id} requisitos={reglas} />
 }

@@ -62,7 +62,7 @@ interface EventoNecesidad {
   motivo: string | null
 }
 
-export interface TipoNecesidad { tipo_necesidad_id: number; nombre: string }
+export interface TipoNecesidad { tipo_necesidad_id: number; nombre: string; codigo?: string; medicamento?: boolean }
 export interface ItemNecesidad { necesidad_id: number; nombre: string; tipo_necesidad_id: number }
 export interface Prioridad { prioridad_id: number; nombre: string }
 interface Responsable { usuario_id: string; nombre: string }
@@ -333,7 +333,7 @@ export function Necesidades({ adultoId, adultoActivo, cola, ...props }: Operacio
   const revision = revisionLocal + cola.revision
   const enLinea = useConexionReal()
   const puedeRegistrar = cuenta.permisos.includes('necesidades:registrar') && (!adultoId || adultoActivo)
-  const tipos = useDatos<TipoNecesidad[]>(puedeRegistrar ? '/catalogos/tipos-necesidad' : null, token)
+  const tipos = useDatos<TipoNecesidad[]>(puedeRegistrar ? `${base}/cuidados/tipos-necesidad` : null, token)
   const items = useDatos<ItemNecesidad[]>(puedeRegistrar ? '/catalogos/necesidades' : null, token)
   const prioridades = useDatos<Prioridad[]>(puedeRegistrar ? '/catalogos/prioridades' : null, token)
   const adultos = usePagina<AdultoNombre>(puedeRegistrar && !adultoId ? `${base}/envejecientes` : null,
@@ -358,7 +358,7 @@ export function Necesidades({ adultoId, adultoActivo, cola, ...props }: Operacio
     {(pendientes.length > 0 || mensaje) && <div className="grid grid-cols-1 gap-2 rounded-sm border border-blue bg-blue-100 p-3">
       <p role="status" className="text-sm font-semibold">{tr(pendientes.length)}<Texto>{" necesidad(es) pendiente(s) de sincronización. "}</Texto>{tr(mensaje)}</p>
       {pendientes.length > 0 && <>
-        <p className="text-sm wrap-anywhere"><Texto>{"Las capturas se conservan mientras esta pestaña siga abierta."}</Texto></p>
+        <p className="text-sm wrap-anywhere"><Texto>{"Las capturas se conservan en este dispositivo hasta confirmar su sincronización."}</Texto></p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => cola.reintentar(cuenta.cuenta_id, 'necesidad')}><Texto>{"Reintentar sincronización"}</Texto></Button>
           {pendientes.some((captura) => captura.rechazada) && <Button size="sm" variant="outline" onClick={() => cola.quitarRechazadas(cuenta.cuenta_id, 'necesidad')}><Texto>{"Descartar capturas rechazadas"}</Texto></Button>}

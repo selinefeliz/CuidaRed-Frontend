@@ -111,7 +111,7 @@ export function Card({
   className?: string
 } & HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('rounded-sm border border-line', CARD_TONO[tone], padded && 'p-4', className)} {...rest}>
+    <div className={cn('min-w-0 max-w-full rounded-sm border border-line', CARD_TONO[tone], padded && 'p-4', className)} {...rest}>
       {tr(children)}
     </div>
   )
@@ -192,7 +192,7 @@ export function Segmented<T extends string>({
   label?: string
 }) {
   return (
-    <div className="flex gap-2" role="tablist" aria-label={tr(label)}>
+    <div className="flex min-w-0 max-w-full gap-2" role="tablist" aria-label={tr(label)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -200,7 +200,7 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           className={cn(
-            'flex-1 min-h-12 px-3 rounded-sm border text-sm font-semibold',
+            'min-w-0 flex-1 min-h-12 px-3 py-2 rounded-sm border text-sm font-semibold wrap-anywhere',
             value === o.value ? 'bg-navy text-white border-navy' : 'bg-surface-2 text-ink-2 border-line-soft',
           )}
           onClick={() => onChange(o.value)}

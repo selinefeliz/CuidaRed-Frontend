@@ -51,7 +51,7 @@ test('el acceso y la creación de cuenta permiten volver a la portada', async ({
   await page.goto('/#solicitar-visita')
   await page.getByRole('link', { name: 'Iniciar sesión', exact: true }).first().click()
   await expect(page).toHaveURL(/\/inicio$/)
-  const volver = () => page.getByRole('navigation', { name: 'Navegación pública' }).getByRole('link', { name: 'Volver a la portada' })
+  const volver = () => page.getByRole('link', { name: 'Volver a la portada', exact: true })
   await expect(volver()).toBeVisible()
   await volver().click()
   await expect(page).toHaveURL(/\/#solicitar-visita$/)

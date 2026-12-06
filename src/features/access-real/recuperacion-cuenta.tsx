@@ -53,8 +53,8 @@ export function RecoveryForm() {
     }
   }
   return (
-    <AuthScreen title={tr("Recuperar contraseña")} back="/inicio" backLabel="Volver al inicio de sesión" gradient="auth">
-      <LogoBadge />
+    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back="/inicio" backLabel="Volver al inicio de sesión" gradient="auth">
+      <LogoBadge className="md:hidden" />
       <ProgresoRegistro paso={1} total={3} className="mt-4" />
       <form className="mt-4 flex flex-col gap-4" onSubmit={submit} noValidate>
         <h2 className={TITULO_PASO}><Texto>{"¿Olvidaste tu contraseña?"}</Texto></h2>
@@ -186,7 +186,7 @@ export function ResetForm() {
   if (!email && !tokenHash) return <Navigate to="/recuperar" replace />
 
   return (
-    <AuthScreen title={tr("Recuperar contraseña")} back={cambiarCorreo} backLabel="Volver a solicitar un código" gradient="auth">
+    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back={cambiarCorreo} backLabel="Volver a solicitar un código" gradient="auth">
       <ProgresoRegistro paso={nuevaClave ? 3 : 2} total={3} />
       {!nuevaClave ? (
         <form className="mt-4 flex flex-col gap-4" onSubmit={verificarCodigo} noValidate>
@@ -206,10 +206,10 @@ export function ResetForm() {
       ) : (
         <form className="mt-4 flex flex-col gap-4" onSubmit={guardar}>
           <h2 ref={titulo} tabIndex={-1} className={TITULO_PASO}><Texto>{"Crea tu nueva contraseña"}</Texto></h2>
-          <p className="text-ayuda text-ink-2"><Texto>{"Elige una contraseña que no hayas usado antes. Al terminar podrás iniciar sesión."}</Texto></p>
+          <p className="text-ayuda text-ink-2"><Texto>{"Crea una contraseña nueva para tu cuenta."}</Texto></p>
           <PasswordField label={tr("Nueva contraseña")} required autoComplete="new-password" disabled={passwordSaved} value={password} onChange={(event) => setPassword(event.target.value)} />
           <PasswordField label={tr("Confirmar contraseña")} required autoComplete="new-password" disabled={passwordSaved} value={confirm} onChange={(event) => setConfirm(event.target.value)} />
-          {!passwordSaved && <RequisitosPassword password={password} confirmar={confirm} />}
+          {!passwordSaved && <RequisitosPassword compacto password={password} confirmar={confirm} />}
           {error && <Aviso tono="error">{tr(error)}</Aviso>}
           <Button type="submit" size="sm" fullWidth loading={busy}>{tr(passwordSaved ? 'Confirmar cierre de sesiones' : 'Guardar nueva contraseña')}</Button>
         </form>

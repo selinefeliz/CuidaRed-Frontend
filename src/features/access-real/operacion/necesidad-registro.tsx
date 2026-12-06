@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 import { avisar } from '@/domain/avisos'
-import { UNIDADES } from '@/domain/catalogos'
 import { Aviso, Button, Checkbox, SelectField, StepBar, TextField, TextareaField } from '@/components/ui'
 import { api } from '../client'
+import type { OpcionCatalogo } from '../api/catalogos'
 import { Estado, Formulario, idRuta, Paginador, useDatos, usePagina } from './controles'
 import type { ColaOperaciones } from './cola-operaciones'
 import type { Necesidad, TipoNecesidad, ItemNecesidad, Prioridad } from './necesidades'
@@ -28,7 +28,7 @@ interface Props extends OperacionProps {
 const PASOS = ['La necesidad', 'Datos de cuidado', 'Horario y registro']
 const programaInicial = (): ProgramacionCuidado => ({ fecha_inicio: fechaDominicana(), frecuencia: 'unica', horas: [''], fin: 'ocurrencias', ocurrencias: 1 })
 
-export function RegistroNecesidad({ base, token, cuenta, cola, adultoId, cancelar, registrada, adultos, items, prioridades }: Props) {
+export function RegistroNecesidad({ base, token, cuenta, cola, adultoId, cancelar, registrada, adultos, tipos, items, prioridades }: Props) {
   const [paso, setPaso] = useState(1)
   const [adulto, setAdulto] = useState<AdultoNombre>()
   const id = adultoId ?? adulto?.envejeciente_id
@@ -39,7 +39,7 @@ export function RegistroNecesidad({ base, token, cuenta, cola, adultoId, cancela
   const [foto, setFoto] = useState<File>(), [errorFoto, setErrorFoto] = useState(''), [indicacion, setIndicacion] = useState<Indicacion>()
   const [guardada, setGuardada] = useState<Necesidad>()
   const idempotencia = useRef(crypto.randomUUID()), creada = useRef<Necesidad | undefined>(undefined)
-  const tipos = useDatos<Array<TipoNecesidad & { codigo: string; medicamento: boolean }>>(`${base}/cuidados/tipos-necesidad`, token)
+  const unidades = useDatos<OpcionCatalogo[]>('/catalogos/unidades', token)
   const cuidadores = useDatos<Array<{ usuario_id: string; nombre: string }>>(id ? `${base}/cuidados/responsables/${idRuta(id)}` : null, token)
   const indicaciones = usePagina<Indicacion>(id && cuenta.permisos.includes('indicaciones:ver') ? `${base}/envejecientes/${idRuta(id)}/indicaciones` : null, token)
   const esMedicamento = tipos.datos?.find(t => String(t.tipo_necesidad_id) === tipo)?.medicamento === true
@@ -86,11 +86,11 @@ export function RegistroNecesidad({ base, token, cuenta, cola, adultoId, cancela
       {paso === 2 && <>
         {esMedicamento && <TextField label={tr('Nombre del medicamento')} required minLength={2} maxLength={120} value={medicamento} onChange={e => setMedicamento(e.target.value)} hint={tr('Escríbelo como aparece en la indicación médica.')} />}
         <div className="grid grid-cols-2 items-end gap-3"><TextField label={tr(esMedicamento ? 'Cantidad indicada' : 'Cantidad')} required={esMedicamento} type="number" inputMode="decimal" step="any" max={10000} value={cantidad} onChange={e => setCantidad(e.target.value)} />
-          <TextField label={tr('Unidad de medida')} required={esMedicamento || !!cantidad} maxLength={64} list="unidades-cuidado" value={unidad} onChange={e => setUnidad(e.target.value)} /><datalist id="unidades-cuidado">{UNIDADES.map(u => <option key={u} value={u} />)}</datalist></div>
+          <TextField label={tr('Unidad de medida')} required={esMedicamento || !!cantidad} maxLength={64} list="unidades-cuidado" value={unidad} onChange={e => setUnidad(e.target.value)} /><datalist id="unidades-cuidado">{unidades.datos?.map(u => <option key={u.codigo} value={u.nombre} />)}</datalist></div>
         {esMedicamento && <TextField label={tr('Frecuencia indicada de uso')} required minLength={3} maxLength={200} value={frecuencia} onChange={e => setFrecuencia(e.target.value)} hint={tr('Transcribe la frecuencia indicada. Configura los horarios en el siguiente paso.')} />}
         <Estado consulta={cuidadores} /><SelectField label={tr('Cuidador responsable')} required={esMedicamento || recurrente} placeholder={tr('Selecciona el cuidador asignado')} value={responsable} options={[...(!esMedicamento ? [{ value: '', label: 'Sin asignar' }] : []), ...(cuidadores.datos ?? []).map(c => ({ value: c.usuario_id, label: c.nombre, traducir: false }))]} onChange={e => setResponsable(e.target.value)} hint={tr('Solo se muestran cuidadores con asignación vigente a este adulto.')} />
         {cuidadores.datos?.length === 0 && <Aviso tipo="advertencia"><Texto>Este adulto no tiene un cuidador asignado. El equipo debe asignarlo antes de programar medicamentos o cuidados recurrentes.</Texto>{cuenta.permisos.includes('adultos:asignar') && <Link className="flex min-h-12 items-center font-semibold underline" to={`/operacion/${idRuta(cuenta.cuenta_id)}/envejecientes?adulto=${idRuta(id ?? '')}`}><Texto>Abrir expediente</Texto></Link>}</Aviso>}
-        {cuenta.permisos.includes('indicaciones:ver') && <details className="rounded-md border border-line-soft p-3"><summary className="cursor-pointer py-2 font-semibold"><Texto>Vincular una indicación existente</Texto></summary><Estado consulta={indicaciones} /><SelectField label={tr('Indicación médica')} value={indicacion?.indicacion_medica_id ?? ''} options={[{ value: '', label: 'Sin indicación vinculada' }, ...indicacionesVisibles.map(i => ({ value: i.indicacion_medica_id, label: i.titulo, traducir: false }))]} onChange={e => setIndicacion(indicacionesVisibles.find(i => i.indicacion_medica_id === e.target.value))} />{indicaciones.datos && <Paginador pagina={indicaciones.pagina} total={indicaciones.datos.meta.totalPages} cambiar={indicaciones.cambiar} />}</details>}
+        {cuenta.permisos.includes('indicaciones:ver') && <details className="rounded-md border border-line-soft p-3"><summary className="flex min-h-12 cursor-pointer items-center py-2 font-semibold"><Texto>Vincular una indicación existente</Texto></summary><Estado consulta={indicaciones} /><SelectField label={tr('Indicación médica')} value={indicacion?.indicacion_medica_id ?? ''} options={[{ value: '', label: 'Sin indicación vinculada' }, ...indicacionesVisibles.map(i => ({ value: i.indicacion_medica_id, label: i.titulo, traducir: false }))]} onChange={e => setIndicacion(indicacionesVisibles.find(i => i.indicacion_medica_id === e.target.value))} />{indicaciones.datos && <Paginador pagina={indicaciones.pagina} total={indicaciones.datos.meta.totalPages} cambiar={indicaciones.cambiar} />}</details>}
         <label className="grid gap-2 text-sm font-semibold"><Texto>Foto de la indicación médica</Texto><input type="file" accept="image/jpeg,image/png,image/webp" className="min-h-12 w-full min-w-0 rounded-md border border-line bg-bg p-2 text-sm file:mr-2 file:rounded-md file:border-0 file:bg-navy file:px-2 file:py-2 file:text-white" onChange={e => { const f = e.target.files?.[0]; setErrorFoto(''); try { if (f) validarImagenCuidado(f); setFoto(f) } catch (error) { setErrorFoto(error instanceof Error ? error.message : 'Imagen no válida.'); e.target.value = '' } }} /><span className="font-normal text-muted"><Texto>Opcional. Imagen JPG, PNG o WebP de hasta 5 MB.</Texto></span></label>
         {foto && <div className="flex min-w-0 items-center justify-between gap-2"><span className="min-w-0 text-sm wrap-anywhere" translate="no">{foto.name}</span><Button size="sm" variant="ghost" onClick={() => setFoto(undefined)}><Texto>Quitar imagen</Texto></Button></div>}
         {errorFoto && <Aviso tipo="error">{tr(errorFoto)}</Aviso>}

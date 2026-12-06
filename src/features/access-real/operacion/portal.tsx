@@ -139,7 +139,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
     <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+12px)] md:pb-0')}>
       {principal ? <BarraSuperior titulo={tr(titulo)} {...datosCabecera} /> : <BarraSecundaria titulo={tr(titulo)} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
       <CabeceraEscritorio titulo={tr(titulo)} {...datosCabecera}
-        volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />} />
+        volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/${pantalla === 'preguntas' ? 'aprende' : 'cuenta'}`} historial={!!pantalla && pantalla !== 'preguntas' && !subvista} accion={subvista?.accion} />} />
       <main ref={contenido} id="contenido-operativo" tabIndex={-1} className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 focus:outline-none sm:py-6">
         {!base ? <p role="alert"><Texto>{"No se encontró la cuenta."}</Texto></p> : <Estado consulta={contexto} />}
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">

@@ -10,7 +10,7 @@ import { Headset, Plus, Send } from '@/components/icons'
 import { Badge, Button, SelectField, TextField, TextareaField, type Tone } from '@/components/ui'
 import { fechaHora } from '@/domain/dates'
 import type { PaginatedResponse } from '@/lib/api-contract'
-import type { CuentaMe } from './client'
+import { ApiError, type CuentaMe } from './client'
 import { listarMiembros, type Miembro } from './api/miembros'
 import { crearSoporte, eventosSoporte, listarSoporte, responderSoporte, type EstadoSoporte, type SolicitudSoporte, type TipoSoporte } from './api/soporte'
 import { mensajeDeError } from './errores'
@@ -26,6 +26,7 @@ function useSeguimiento(token: string, cuenta: string) {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     async function connect() {
+      let espera = 5000
       try {
         const response = await eventosSoporte(token, cuenta, controller.signal)
         if (!response.ok || !response.body) throw new Error('Sin conexión de soporte')
@@ -38,8 +39,11 @@ function useSeguimiento(token: string, cuenta: string) {
           const eventos = pendiente.split(/\r?\n\r?\n/); pendiente = eventos.pop() ?? ''
           if (eventos.some((event) => event.split(/\r?\n/).some((line) => line.startsWith('data:')))) setRevision((r) => r + 1)
         }
-      } catch { /* reconectar sin perder el formulario */ }
-      if (!controller.signal.aborted) { setConectado(false); timer = setTimeout(() => void connect(), 5000) }
+      } catch (error) {
+        // Una cuota alcanzada no se vuelve a golpear cada cinco segundos; conserva formulario y mensajes.
+        if (error instanceof ApiError && error.status === 429) espera = Math.max(espera, (error.retryAfter ?? 60) * 1000)
+      }
+      if (!controller.signal.aborted) { setConectado(false); timer = setTimeout(() => void connect(), espera) }
     }
     const focus = () => setRevision((r) => r + 1)
     window.addEventListener('focus', focus)

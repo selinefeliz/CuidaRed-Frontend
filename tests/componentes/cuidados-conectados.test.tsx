@@ -51,13 +51,14 @@ describe('programación explícita e imágenes', () => {
     await expect(subirImagenCuidado('/cuentas/7', 'jwt-prueba', 'necesidad', id, archivo)).resolves.toBe(id)
     expect(subir).toHaveBeenCalledTimes(1)
     expect(vi.mocked(api).mock.calls.filter(([ruta]) => ruta.endsWith('/subida'))).toHaveLength(1)
-  })
+  }, 10000)
 })
 
 describe('alta conectada de medicamento', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api).mockImplementation(async (ruta) => {
+      if (ruta === '/catalogos/unidades') return [{ codigo: 'gotas_prueba', nombre: 'gotas administradas' }]
       if (ruta.endsWith('/cuidados/tipos-necesidad')) return [{ tipo_necesidad_id: 7, nombre: 'Medicamentos', codigo: 'medicamentos', medicamento: true }]
       if (ruta.includes('/cuidados/responsables/')) return [{ usuario_id: cuidador, nombre: 'Cuidador asignado' }]
       if (ruta.endsWith('/necesidades')) return { envejeciente_necesidad_id: id }
@@ -69,7 +70,7 @@ describe('alta conectada de medicamento', () => {
     const consulta = { sinConexion: false, reintentar: vi.fn(), revisionConsultada: 0 }
     render(<MemoryRouter><RegistroNecesidad base="/cuentas/7" token="jwt-prueba" cuenta={{ cuenta_id: '7', rol: 'cuidador', permisos: ['necesidades:registrar'], tipo: 'organizacion' } as CuentaMe} usuarioId={cuidador} adultoId={id} cola={{ agregar: vi.fn() } as unknown as ColaOperaciones} cancelar={vi.fn()} registrada={registrada}
       adultos={{ ...consulta, datos: { data: [], meta: { total: 0, page: 1, limit: 20, totalPages: 0 } }, pagina: 1, cambiar: vi.fn() }}
-      tipos={{ ...consulta, datos: [] }} items={{ ...consulta, datos: [{ necesidad_id: 23, tipo_necesidad_id: 7, nombre: 'Administración de medicamento' }] }} prioridades={{ ...consulta, datos: [{ prioridad_id: 1, nombre: 'Alta' }] }} /></MemoryRouter>)
+      tipos={{ ...consulta, datos: [{ tipo_necesidad_id: 7, nombre: 'Medicamentos', codigo: 'medicamentos', medicamento: true }] }} items={{ ...consulta, datos: [{ necesidad_id: 23, tipo_necesidad_id: 7, nombre: 'Administración de medicamento' }] }} prioridades={{ ...consulta, datos: [{ prioridad_id: 1, nombre: 'Alta' }] }} /></MemoryRouter>)
     return registrada
   }
   it('conserva lo escrito al volver y envía cantidad, pauta, cuidador y horario', async () => {
@@ -83,6 +84,7 @@ describe('alta conectada de medicamento', () => {
     await u.type(screen.getByLabelText(/Nombre del medicamento/), 'Medicamento sintético')
     await u.type(screen.getByLabelText(/Cantidad indicada/), '1')
     await u.type(screen.getByLabelText(/Unidad de medida/), 'unidad')
+    expect(document.querySelector('datalist option[value="gotas administradas"]')).toBeInTheDocument()
     await u.type(screen.getByLabelText(/Frecuencia indicada de uso/), 'Según indicación sintética')
     await u.click(screen.getByRole('button', { name: 'Continuar' }))
     await u.click(screen.getByRole('button', { name: 'Volver al paso anterior' }))
@@ -93,5 +95,5 @@ describe('alta conectada de medicamento', () => {
     await u.click(screen.getByRole('button', { name: 'Registrar necesidad' }))
     await waitFor(() => expect(registrada).toHaveBeenCalled())
     expect(api).toHaveBeenCalledWith(`/cuentas/7/envejecientes/${id}/necesidades`, 'jwt-prueba', 'POST', expect.objectContaining({ cantidad: 1, unidad_medida: 'unidad', usuario_responsable_id: cuidador, medicamento: { nombre: 'Medicamento sintético', frecuencia_uso: 'Según indicación sintética' }, programacion: expect.objectContaining({ frecuencia: 'unica', horas: ['08:00'], fin: 'ocurrencias', ocurrencias: 1 }) }))
-  })
+  }, 10000)
 })

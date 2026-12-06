@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn'
 import { api, ApiError } from '../../client'
 import { mensajeDeError } from '../../errores'
 import { Estado, idRuta, Paginador, useConexionReal, usePagina } from '../controles'
+import { NotificacionesPush } from '../notificaciones-push'
 
 interface Notificacion {
   notificacion_id: string
@@ -127,6 +128,7 @@ export function PantallaNotificaciones({ base, token, raiz, revision, alCambiar 
 
   const cuenta = (total: number | undefined) => (total === undefined ? '' : ` (${total})`)
   return <section className="grid grid-cols-1 gap-4" aria-label={tr("Notificaciones de alertas")}>
+    <NotificacionesPush token={token} />
     <div role="group" aria-label={tr("Filtro de notificaciones")} className="flex flex-wrap gap-2">
       <Chip active={!soloSinLeer} onClick={() => fijarSoloSinLeer(false)}>{tr(`Todas${cuenta(conteoTodas.datos?.meta.total)}`)}</Chip>
       <Chip active={soloSinLeer} onClick={() => fijarSoloSinLeer(true)}>{tr(`Sin leer${cuenta(conteoSinLeer.datos?.meta.total)}`)}</Chip>

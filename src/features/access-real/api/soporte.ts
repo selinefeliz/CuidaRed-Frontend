@@ -2,7 +2,7 @@
  * soporte.ts — Solicitudes, mensajes y señales de seguimiento de la organización.
  * Módulo: access-real. © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { api, apiResponse, configuration } from '../client'
+import { api, apiResponse } from '../client'
 import type { PaginatedResponse } from '@/lib/api-contract'
 
 export type TipoSoporte = 'eliminar_usuario' | 'acceso' | 'error' | 'consulta'
@@ -23,4 +23,4 @@ export const crearSoporte = (token: string, cuenta: string, datos: { tipo: TipoS
 export const responderSoporte = (token: string, cuenta: string, id: string, mensaje: string, version: string) =>
   api<SolicitudSoporte>(ruta(cuenta) + '/' + encodeURIComponent(id) + '/mensajes', token, 'POST', { mensaje, version })
 export const eventosSoporte = (token: string, cuenta: string, signal: AbortSignal) =>
-  fetch(configuration().api + '/api/v1' + ruta(cuenta) + '/eventos', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', credentials: 'omit', signal })
+  apiResponse(ruta(cuenta) + '/eventos', token, 'GET', undefined, 'omit', signal)

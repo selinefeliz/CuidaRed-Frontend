@@ -28,7 +28,7 @@ const POR_CODIGO: Record<string, string> = {
   OWNER_PROTECTED: 'La persona titular de la cuenta debe conservar un rol gestor: no se puede desactivar ni pasar a un rol que no gestione la cuenta.',
   LAST_MANAGER: 'La cuenta debe conservar al menos una persona gestora activa. Nombra a otra antes de hacer este cambio.',
   INVALID_STATE: 'Este cambio ya no es posible en el estado actual de la persona. Actualiza la lista e intenta de nuevo.',
-  RATE_LIMITED: 'Hiciste demasiadas invitaciones seguidas. Espera unos minutos e intenta de nuevo.',
+  RATE_LIMITED: 'Espera un momento antes de intentar de nuevo.',
   SUBSCRIPTION_INACTIVE: 'La cuenta no tiene una prueba o un plan vigente. Puedes consultar la cuenta y su suscripción.',
   SANDBOX_UNAVAILABLE: 'Los pagos de prueba no están disponibles ahora. Intenta más tarde.',
   CHECKOUT_IN_PROGRESS: 'Ya hay un pago de prueba en curso. Actualiza el estado y retómalo desde la misma oferta.',

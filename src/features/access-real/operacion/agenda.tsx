@@ -238,7 +238,7 @@ function TarjetaTarea({ tarea, abrir, tablero = false }: { tarea: Tarea; abrir: 
       <div className="min-w-0 flex-1">
         <h3 className="font-bold wrap-anywhere">{tarea.titulo}</h3>
         <p className="text-sm font-semibold text-navy">{tr(fechaHora(tarea))}</p>
-        {tarea.envejeciente_nombre && <p className="text-sm text-muted">{tr(tarea.envejeciente_nombre)}</p>}
+        {tarea.envejeciente_nombre && <p className="text-sm text-muted wrap-anywhere">{tr(tarea.envejeciente_nombre)}</p>}
       </div>
     </div>
     <div className={tablero ? '' : 'sm:col-start-1'}><EstadoTarea tarea={tarea} /></div>
@@ -286,7 +286,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
     refrescar()
   }
 
-  return <section className="grid gap-4" aria-label={tr("Agenda de cuidado")}>
+  return <section className="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={tr("Agenda de cuidado")}>
     {!enLinea && <p className="flex items-center gap-2 rounded-sm bg-blue-100 p-3 text-sm"><WifiOff size={18} aria-hidden /><Texto>{" Conéctate a internet para guardar cambios en la agenda."}</Texto></p>}
 
     {!enListado && <Button variant="ghost" size="sm" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />}
@@ -342,7 +342,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
       else volver()
     }} />}
     {id && <Estado consulta={consulta} />}
-    {tarea && ruta && <section key={tarea.tarea_id} className="grid gap-4">
+    {tarea && ruta && <section key={tarea.tarea_id} className="grid min-w-0 grid-cols-1 gap-4">
       <Card className="grid gap-3 bg-bg">
         <h2 className="text-xl font-bold wrap-anywhere">{tarea.titulo}</h2>
         <EstadoTarea tarea={tarea} />

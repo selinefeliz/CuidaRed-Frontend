@@ -125,6 +125,8 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   const navigate = useNavigate()
   const { state } = useLocation()
   // Solo destinos internos conocidos: regresar respeta el lugar desde el que se abrió el formulario.
+  const retornoPortada = (state as { retornoPortada?: unknown } | null)?.retornoPortada
+  const regresoPortada = typeof retornoPortada === 'string' && /^\/(?:#[a-z][a-z0-9-]*)?$/.test(retornoPortada) ? retornoPortada : '/'
   const regresoCuenta = (state as { retornoCuenta?: unknown } | null)?.retornoCuenta === '/inicio' ? '/inicio' : '/cuenta'
   const [conSesionPrevia] = useState(() => !!session)
   const pasos = conSesionPrevia ? PASOS_CON_SESION : PASOS_COMPLETOS
@@ -211,7 +213,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   }
   const siguienteDeTipo = (): Paso => (conSesionPrevia || sesionTemporal ? 'cuenta' : 'datos')
   const atras = () => {
-    if (paso === 'tipo') return navigate(conSesionPrevia ? regresoCuenta : '/')
+    if (paso === 'tipo') return navigate(conSesionPrevia ? regresoCuenta : regresoPortada)
     // Con el correo ya verificado no tiene sentido volver a pedir la persona: desde la cuenta se vuelve al tipo.
     // Desde el código se vuelve a los datos para corregir el correo si hizo falta.
     irA(paso === 'datos' || paso === 'cuenta' ? 'tipo' : 'datos')
@@ -505,6 +507,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   } else if (paso === 'clave') {
     contenido = (
       <>
+        <div className="grid gap-4 md:grid-cols-2 md:items-end">
         <PasswordField
           id="registro-clave"
           label={tr("Contraseña")}
@@ -529,7 +532,8 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
             setErrores((actuales) => ({ ...actuales, confirmar: undefined }))
           }}
         />
-        <RequisitosPassword password={clave} confirmar={confirmar} />
+        </div>
+        <RequisitosPassword compacto password={clave} confirmar={confirmar} />
         <Checkbox
           id="registro-acepta"
           checked={acepta}
@@ -578,7 +582,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
     contenido = (
       <>
         {!conSesionPrevia && sesionTemporal && (
-          <Aviso tono="exito"><Texto>{"Tu correo está verificado. Completa estos datos para crear tu cuenta, o "}</Texto><Link to="/inicio" className={ENLACE}><Texto>{"inicia sesión"}</Texto></Link><Texto>{" para aceptar una invitación existente."}</Texto></Aviso>
+          <Aviso tono="exito" className="md:col-span-2 py-2!"><div className="flex flex-wrap items-center gap-x-2"><span><Texto>{"Correo verificado."}</Texto></span><Link to="/inicio" aria-label={tr("Iniciar sesión para aceptar una invitación")} className={ENLACE}><Texto>{"¿Ya te invitaron?"}</Texto></Link></div></Aviso>
         )}
         {errorCatalogos && (
           <Aviso tono="error">
@@ -595,7 +599,8 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
         )}
         <TextField
           id="registro-nombre"
-          label={tr(etiquetaNombre)}
+          label={tr("Nombre de la cuenta")}
+          aria-label={tr(etiquetaNombre)}
           required
           maxLength={120}
           autoComplete="organization"
@@ -606,7 +611,8 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
         />
         <SelectField
           id="registro-categoria"
-          label={tr(tipo === 'organizacion' ? 'Tipo de organización' : 'Categoría')}
+          label={tr("Categoría")}
+          aria-label={tr(tipo === 'organizacion' ? 'Tipo de organización' : 'Categoría')}
           required
           disabled={cargandoCatalogos || !!errorCatalogos}
           placeholder={tr(cargandoCatalogos ? 'Cargando categorías…' : 'Elige una categoría')}
@@ -617,7 +623,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
         />
         <TextField
           id="registro-telefono"
-          label={tr(tipo === 'organizacion' ? 'Teléfono institucional (opcional)' : 'Teléfono (opcional)')}
+          label={tr("Teléfono (opcional)")}
           type="tel"
           maxLength={20}
           autoComplete="tel"
@@ -678,12 +684,12 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   }
 
   return (
-    <AuthScreen title={tr(titulo)} back={atras} backLabel={paso === 'tipo' ? (conSesionPrevia ? (regresoCuenta === '/inicio' ? 'Volver al inicio' : 'Volver a mi cuenta') : 'Volver a la portada') : paso === 'cuenta' ? 'Volver al tipo de cuenta' : paso === 'codigo' ? 'Volver a tus datos' : 'Volver al paso anterior'}>
-      <LogoBadge />
-      <ProgresoRegistro paso={pasos.indexOf(paso) + 1} total={pasos.length} className="mt-6" />
-      <form ref={formulario} className="mt-6 flex flex-col gap-6" onSubmit={(e) => void enviar(e)} noValidate>
+    <AuthScreen fitViewport title={tr(titulo)} back={atras} backLabel={paso === 'tipo' ? (conSesionPrevia ? (regresoCuenta === '/inicio' ? 'Volver al inicio' : 'Volver a mi cuenta') : 'Volver a la portada') : paso === 'cuenta' ? 'Volver al tipo de cuenta' : paso === 'codigo' ? 'Volver a tus datos' : 'Volver al paso anterior'}>
+      <LogoBadge className="md:hidden" />
+      <ProgresoRegistro paso={pasos.indexOf(paso) + 1} total={pasos.length} className="mt-4 md:mt-3" />
+      <form ref={formulario} className="mt-4 flex flex-col gap-4 md:gap-3" onSubmit={(e) => void enviar(e)} noValidate>
         <h2 ref={encabezadoPaso} tabIndex={-1} className={TITULO_PASO}>{tr(TITULO_PASO_TEXTO[paso])}</h2>
-        {tr(contenido)}
+        <div className={(paso === 'cuenta' || paso === 'datos') ? "grid min-w-0 gap-4 md:grid-cols-2 md:gap-3 [&>[role=alert]]:md:col-span-2 [&>[role=status]]:md:col-span-2" : "grid min-w-0 gap-4 md:gap-3 md:[&>p]:py-2 md:[&>p]:text-sm md:[&_p]:leading-snug"}>{tr(contenido)}</div>
 
         {fallo && <AvisoFallo fallo={fallo} />}
         <Button type="submit" variant={paso === 'tipo' && !tipo ? 'outline' : 'primary'} loading={ocupado} disabled={paso === 'cuenta' && (cargandoCatalogos || !!errorCatalogos || cargandoMunicipios || !!errorMunicipios)}>
@@ -693,7 +699,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           <ButtonLink to={regresoCuenta} variant="outline"><Texto>{"Cancelar"}</Texto></ButtonLink>
         ) : null}
         {paso === 'tipo' && !conSesionPrevia && !sesionTemporal && (
-          <div className="flex flex-col items-center text-center">
+          <div className="flex flex-col items-center text-center md:flex-row md:justify-center md:gap-2">
             <p className="text-cuerpo text-muted"><Texto>{"¿Te invitaron a una cuenta?"}</Texto></p>
             <ButtonLink to="/registro" variant="ghost"><Texto>{"Activa tu invitación"}</Texto></ButtonLink>
           </div>

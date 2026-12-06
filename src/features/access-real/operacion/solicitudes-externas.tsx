@@ -98,7 +98,7 @@ export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente'
   const enLinea = useConexionReal()
   const ruta = base + '/solicitudes-visita'
   const listado = usePagina<Solicitud>(ruta, token, revision, { filters: { estado: filtro } })
-  return <section aria-labelledby="solicitudes-externas" className="grid gap-4">
+  return <section aria-labelledby="solicitudes-externas" className="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]">
     <Button variant="ghost" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />} onClick={volver}><Texto>{"Volver a visitas"}</Texto></Button>
     <h2 id="solicitudes-externas" className="flex items-center gap-2 text-xl font-bold text-navy"><Inbox size={22} aria-hidden /><Texto>{" Solicitudes externas"}</Texto></h2>
 
@@ -113,11 +113,11 @@ export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente'
             avisar('Solicitud rechazada. El motivo se conserva en el historial y el aviso al visitante quedó preparado para su envío.')
           }} />
     ) : <>
-      <div className="max-w-xs">
+      <div className="w-full min-w-0 max-w-xs">
         <SelectField label={tr("Estado de la solicitud")} options={estados} value={filtro} onChange={(event) => { setFiltro(event.target.value);  }} />
       </div>
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay solicitudes en este estado.' : undefined} />
-      {listado.datos?.data.map((item) => <Card key={item.solicitud_visita_id} className="grid gap-3">
+      {listado.datos?.data.map((item) => <Card key={item.solicitud_visita_id} className="grid min-w-0 grid-cols-1 gap-3">
         <h3 className="text-lg font-semibold">{item.visitante.nombres} {item.visitante.apellidos}</h3>
         <p className="text-sm text-ink-2">{tr(item.tipo_visita === 'institucional' ? `Visita de ${item.entidad_visitante}` : `Quiere visitar a ${item.persona_a_visitar}`)} · {tr(fechaCorta(item.fecha_propuesta))} · {tr(hhmmA12(item.hora_propuesta))}{tr(item.hora_fin_propuesta && ` – ${hhmmA12(item.hora_fin_propuesta)}`)}</p>
         <p className="text-sm text-ink-2">{tr(item.cantidad_visitantes ?? 1)}<Texto>{" visitante(s)"}</Texto></p>

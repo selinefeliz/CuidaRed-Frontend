@@ -221,7 +221,6 @@ export interface OpcionAyuda { id: IdAyuda; nombre: string; icono: NombreIcono }
 /** Opciones del menú de ayuda flotante (Figma 01b); `id` es también el id de la sección (`/operacion/:cuenta/:id`). */
 export const OPCIONES_AYUDA: OpcionAyuda[] = [
   { id: 'aprende', nombre: 'Aprende a usar CuidaRed', icono: 'menu_book' },
-  { id: 'preguntas', nombre: 'Preguntas frecuentes', icono: 'quiz' },
   { id: 'idioma', nombre: 'Cambiar idioma', icono: 'translate' },
   { id: 'soporte', nombre: 'Contactar soporte', icono: 'support_agent' },
   { id: 'tema', nombre: 'Modo claro u oscuro', icono: 'dark_mode' },

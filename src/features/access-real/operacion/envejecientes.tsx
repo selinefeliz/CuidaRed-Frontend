@@ -12,12 +12,12 @@ import {
   Avatar, Aviso, Button, ButtonLink, Checkbox, CheckboxGroup, Chip, EmptyState, Icono, SearchInput, SelectField, Sheet, StepBar,
   TextField, TextareaField, type NombreIcono,
 } from '@/components/ui'
-import { AUTONOMIAS, CONDICIONES, PARENTESCOS } from '@/domain/catalogos'
+import { AUTONOMIAS } from '@/domain/catalogos'
 import { diasCalendario, edad, fechaCorta, fechaHora } from '@/domain/dates'
 import { cn } from '@/lib/cn'
 import { api } from '../client'
 import type { ColaOperaciones } from './cola-operaciones'
-import type { Municipio, Provincia } from '../api/catalogos'
+import type { Municipio, OpcionCatalogo, Provincia } from '../api/catalogos'
 import { campo, Estado, Formulario, idRuta, OpcionesRadio, Paginador, useConexionReal, useDatos, usePagina, type Campo } from './controles'
 import { CabezaPersona, ESTADO_ADULTO, FilaDato, IndicadorEstado, IndicadorNivel, Panel, PestanasPerfil, TituloBloque, type EstadoAdulto } from './expediente-ui'
 import { InformeMedico } from './informe-medico'
@@ -124,6 +124,10 @@ function Ubicacion({ token, perfil, borrador, enviar, cancelar }: {
   const [nota, setNota] = useState(otraGuardada ? otraGuardada[2] ?? '' : notaInicial)
   const provincias = useDatos<Provincia[]>('/catalogos/provincias', token)
   const municipios = useDatos<Municipio[]>(provincia ? `/catalogos/municipios?provincia_cod=${idRuta(provincia)}&limit=100` : null, token)
+  const catalogoCondiciones = useDatos<OpcionCatalogo[]>('/catalogos/condiciones-generales', token)
+  // Las opciones retiradas que ya están guardadas siguen visibles hasta que el usuario las quite.
+  const opcionesCondicion = (catalogoCondiciones.datos ?? []).filter(c => c.codigo !== 'otra').map(c => ({ value: c.codigo, label: c.nombre }))
+  for (const codigo of condiciones) if (!opcionesCondicion.some(c => c.value === codigo)) opcionesCondicion.push({ value: codigo, label: codigo })
   return <Formulario variante="pagina" titulo={tr("Ubicación y cuidado")} campos={[]} accion={perfil ? 'Guardar cambios' : 'Continuar'} exito={perfil ? 'Ubicación y cuidado actualizados.' : ''}
     disabled={!provincias.datos?.length || (!!provincia && !municipios.datos?.length)} cancelar={cancelar} enviar={async (datos) => {
       const adicional = otra ? `Otra condición: ${otraCondicion.trim()}` : ''
@@ -151,7 +155,8 @@ function Ubicacion({ token, perfil, borrador, enviar, cancelar }: {
     <h4 className="text-seccion text-ink"><Texto>{"Su cuidado"}</Texto></h4>
     <OpcionesRadio name="autonomia" label={tr("Autonomía")} required options={AUTONOMIAS}
       defaultValue={borrador?.autonomia ?? perfil?.condicion_general?.autonomia} />
-    <CheckboxGroup label={tr("Condiciones generales")} hint={tr("Marca las que apliquen.")} options={[...CONDICIONES, { value: 'otra', label: 'Otro' }]}
+    <Estado consulta={catalogoCondiciones} />
+    <CheckboxGroup label={tr("Condiciones generales")} hint={tr("Marca las que apliquen.")} options={[...opcionesCondicion, { value: 'otra', label: 'Otro' }]}
       value={[...condiciones, ...(otra ? ['otra'] : [])]} onChange={(values) => { setCondiciones(values.filter((v) => v !== 'otra')); setOtra(values.includes('otra')) }} />
     {otra && <TextField name="otra_condicion" label={tr("Describe la otra condición")} required minLength={3} maxLength={200}
       value={otraCondicion} onChange={(event) => setOtraCondicion(event.target.value)} hint={tr("Explica brevemente el apoyo o cuidado que necesita.")} />}
@@ -160,11 +165,11 @@ function Ubicacion({ token, perfil, borrador, enviar, cancelar }: {
   </Formulario>
 }
 
-const camposContacto = (contacto?: Contacto): Campo[] => [
+const camposContacto = (parentescos: OpcionCatalogo[], contacto?: Contacto): Campo[] => [
   { name: 'nombres', label: 'Nombres del contacto', value: contacto?.nombres, max: 60, placeholder: 'Ej.: Ana' },
   { name: 'apellidos', label: 'Apellidos del contacto', value: contacto?.apellidos, max: 60, placeholder: 'Ej.: Collado' },
   { name: 'parentesco', label: 'Parentesco', value: contacto?.parentesco, placeholder: 'Selecciona el parentesco',
-    options: [...new Set([...PARENTESCOS, ...(contacto?.parentesco ? [contacto.parentesco] : [])])].map((value) => ({ value, label: value })) },
+    options: [...new Set([...parentescos.map(p => p.nombre), ...(contacto?.parentesco ? [contacto.parentesco] : [])])].map((value) => ({ value, label: value })) },
   { name: 'telefono', label: 'Teléfono del contacto', type: 'tel', value: contacto?.telefono, max: 20, placeholder: '809-000-0000' },
 ]
 const datosContacto = (datos: FormData) => ({
@@ -177,6 +182,7 @@ function Crear({ base, token, creado, cerrar }: Pick<OperacionProps, 'base' | 't
   const [identidad, setIdentidad] = useState<Identidad>()
   const [ubicacion, setUbicacion] = useState<UbicacionDatos & { provincia: string }>()
   const [otorgante, setOtorgante] = useState('')
+  const parentescos = useDatos<OpcionCatalogo[]>('/catalogos/parentescos', token)
   usePantallaSecundaria({ titulo: 'Registrar adulto mayor', volver: paso > 1 ? () => setPaso(paso - 1) : cerrar })
   return <div className="grid max-w-form grid-cols-1 gap-5">
     <div className="grid grid-cols-1 gap-2">
@@ -185,7 +191,7 @@ function Crear({ base, token, creado, cerrar }: Pick<OperacionProps, 'base' | 't
     </div>
     {paso === 1 && <Identificacion valor={identidad} enviar={async (datos) => { setIdentidad(datos); setPaso(2) }} />}
     {paso === 2 && <Ubicacion token={token} borrador={ubicacion} enviar={async (datos) => { setUbicacion(datos); setPaso(3) }} />}
-    {paso === 3 && identidad && ubicacion && <Formulario variante="pagina" titulo={tr("Consentimiento y contacto principal")} campos={camposContacto()}
+    {paso === 3 && identidad && ubicacion && <Formulario variante="pagina" titulo={tr("Consentimiento y contacto principal")} campos={camposContacto(parentescos.datos ?? [])}
       contexto={<><Texto>{"Contacto principal"}</Texto><span className="mt-1 block text-ayuda font-normal text-muted"><Texto>{"La persona a quien llamamos primero si algo pasa."}</Texto></span></>}
       accion="Registrar adulto mayor" exito="Adulto mayor registrado con su contacto y consentimiento." enviar={async (datos) => {
         const { provincia: _provincia, ...cuidado } = ubicacion
@@ -196,6 +202,7 @@ function Crear({ base, token, creado, cerrar }: Pick<OperacionProps, 'base' | 't
         })
         creado(perfil.envejeciente_id)
       }}>
+      <Estado consulta={parentescos} />
       <h4 className="text-seccion text-ink"><Texto>{"Consentimiento informado"}</Texto></h4>
       <OpcionesRadio name="otorgante" label={tr("¿Quién otorgó el consentimiento?")} required options={POR_QUIEN} value={otorgante} onChange={setOtorgante} />
       {otorgante === 'representante' && <TextField name="representante" label={tr("Nombre del representante")} required maxLength={120}
@@ -211,6 +218,7 @@ function Contactos({ base, ruta, token, perfil, refrescar, volver }: Pick<Operac
   ruta: string; perfil: Perfil; refrescar: () => void; volver: () => void
 }) {
   const [accion, setAccion] = useState<AccionContacto>()
+  const parentescos = useDatos<OpcionCatalogo[]>('/catalogos/parentescos', token)
   const contactos = perfil.contactos ?? (perfil.contacto_principal ? [perfil.contacto_principal] : [])
   const cerrar = () => setAccion(undefined)
   const guardado = () => { cerrar(); refrescar() }
@@ -222,8 +230,9 @@ function Contactos({ base, ruta, token, perfil, refrescar, volver }: Pick<Operac
   })
   if (accion?.tipo === 'nuevo' || accion?.tipo === 'editar') {
     return <div className="grid max-w-form grid-cols-1 gap-5">
+      <Estado consulta={parentescos} />
       <Formulario key={editado?.contacto_id ?? 'nuevo'} variante="pagina" titulo={tr(editado ? 'Editar contacto' : 'Añadir contacto')} contexto={nombre(perfil)}
-        accion="Guardar contacto" campos={camposContacto(editado)} cancelar={cerrar} exito={editado ? 'Contacto actualizado.' : 'Contacto agregado.'} enviar={async (datos) => {
+        accion="Guardar contacto" campos={camposContacto(parentescos.datos ?? [], editado)} cancelar={cerrar} exito={editado ? 'Contacto actualizado.' : 'Contacto agregado.'} enviar={async (datos) => {
           const contactoRuta = editado ? `${base}/contactos/${idRuta(String(editado.contacto_id))}` : `${ruta}/contactos`
           await api(contactoRuta, token, editado ? 'PATCH' : 'POST', datosContacto(datos))
           guardado()
@@ -323,6 +332,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
   const primera = useRef(true)
   const ruta = `${base}/envejecientes/${idRuta(id)}`
   const consulta = useDatos<Perfil>(ruta, token, revision)
+  const catalogoCondiciones = useDatos<OpcionCatalogo[]>('/catalogos/condiciones-generales', token)
   const perfil = consulta.datos
   const permisos = cuenta.permisos
   const sensible = permisos.includes('adultos:ver-sensible')
@@ -448,8 +458,8 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
       <div className="flex items-stretch gap-3">
         {puedeProgramar && <ButtonLink to={`${raiz}/visitas?accion=programar`} fullWidth={false} className="min-w-0 flex-1"><Texto>{"Programar visita"}</Texto></ButtonLink>}
         {grupos.length > 0 && <Button variant="outline" aria-label={tr("Más acciones")} aria-haspopup="dialog" fullWidth={false}
-          className={cn('flex-none px-0 size-14', !puedeProgramar && 'ms-auto')} onClick={() => setHoja(true)}>
-          <Icono nombre="more_vert" tamano={24} /><span className="sr-only"><Texto>{"Más acciones"}</Texto></span>
+          icon={<Icono nombre="more_vert" tamano={24} />} className={cn('flex-none px-0! size-14', !puedeProgramar && 'ms-auto')} onClick={() => setHoja(true)}>
+          <span className="sr-only"><Texto>{"Más acciones"}</Texto></span>
         </Button>}
       </div>
 
@@ -474,7 +484,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
                 {voluntarios.length > 0 && <FilaDato icono="group" tono="verde" etiqueta={tr("Voluntarios asignados")} onClick={() => setPantalla('asignar')} valor={voluntarios.join(', ')} />}
                 <FilaDato icono="info" tono="azul" etiqueta={tr("Condición general")} valor={perfil.condicion_general ? ([
                   tr(AUTONOMIAS.find((o) => o.value === perfil.condicion_general?.autonomia)?.label),
-                  ...(perfil.condicion_general.condiciones ?? []).map((condicion) => tr(CONDICIONES.find((o) => o.value === condicion)?.label) ?? condicion),
+                  ...(perfil.condicion_general.condiciones ?? []).map((condicion) => tr(catalogoCondiciones.datos?.find((o) => o.codigo === condicion)?.nombre) ?? condicion),
                   notaVisible(perfil.condicion_general.nota),
                 ].filter(Boolean).join(' · ') || tr('Sin información registrada')) : tr('Sin información registrada')} />
                 {verIndicaciones && <FilaDato icono="medication" tono="ambar" etiqueta={tr("Indicación médica")} onClick={() => setPantalla('indicaciones')}

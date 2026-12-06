@@ -186,14 +186,14 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
   }
   const TITULOS = ['Confirma tu invitación', 'Tus datos personales', 'Crea tu contraseña']
   return (
-    <AuthScreen title={tr("Activar mi cuenta")} back={step > 1 && !busy ? () => { setError(''); setStep(step - 1) } : '/inicio'}>
-      <LogoBadge />
-      <ProgresoRegistro paso={step} total={3} className="mt-6" />
+    <AuthScreen fitViewport title={tr("Activar mi cuenta")} back={step > 1 && !busy ? () => { setError(''); setStep(step - 1) } : '/inicio'}>
+      <LogoBadge className="md:hidden" />
+      <ProgresoRegistro paso={step} total={3} className="mt-4 md:mt-3" />
       <form className="mt-6 flex flex-col gap-6" onSubmit={submit}>
         <h2 className={TITULO_PASO}>{tr(TITULOS[step - 1])}</h2>
         {step === 1 && (
           <>
-            <p className="text-cuerpo text-ink"><Texto>{"Tu cuenta la creó la persona responsable de tu organización o familia. Escribe tu correo y el código de activación que te llegó por correo."}</Texto></p>
+            <p className="text-cuerpo text-ink"><Texto>{"Escribe el correo y el código que recibiste en tu invitación."}</Texto></p>
             <TextField
               label={tr("Correo electrónico")}
               type="email"
@@ -214,13 +214,14 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
               placeholder="000000"
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-              hint={tr("6 dígitos. Lo encuentras en el correo de invitación y caduca a los 15 minutos.")}
+              hint={tr("Código de 6 dígitos. Caduca a los 15 minutos.")}
             />
           </>
         )}
-        {step === 2 && <PersonalFields data={data} setData={setData} showCedula />}
+        {step === 2 && <div className="grid gap-4 md:grid-cols-2 md:items-end"><PersonalFields data={data} setData={setData} showCedula /></div>}
         {step === 3 && (
           <>
+            <div className="grid gap-4 md:grid-cols-2 md:items-end">
             <PasswordField
               label={tr("Contraseña")}
               autoComplete="new-password"
@@ -235,7 +236,8 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
             />
-            <RequisitosPassword password={password} confirmar={confirm} />
+            </div>
+            <RequisitosPassword compacto password={password} confirmar={confirm} />
             <Checkbox
               required
               checked={accepted}
@@ -254,9 +256,7 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
         <Button type="submit" loading={busy}>
           {tr(step === 3 ? 'Activar cuenta' : 'Continuar')}
         </Button>
-        {step > 2 && (
-          <Button variant="ghost" className="self-center" onClick={() => setStep(step - 1)}><Texto>{"Volver"}</Texto></Button>
-        )}
+
         {step === 1 && <YaTienesCuenta />}
       </form>
     </AuthScreen>

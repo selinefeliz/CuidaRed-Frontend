@@ -1,5 +1,5 @@
 /*
- * cola-operaciones.ts — Sincronización de visitas persistentes y necesidades de la pestaña.
+ * cola-operaciones.ts — Capturas persistentes de visitas y necesidades por usuario y cuenta.
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -16,7 +16,7 @@ type Operacion = Entrada & { id_cliente: string; actualizado_en: string }
 type Entidad = Entrada['entidad']
 
 type Captura = { cuentaId: string; operacion: Operacion; rechazada?: true }
-type EstadoCola = { usuarioId?: string; capturas: Captura[]; enviando: boolean; cargadaVisitas: boolean; guardando: Set<string> }
+type EstadoCola = { usuarioId?: string; capturas: Captura[]; enviando: boolean; cargada: boolean; guardando: Set<string> }
 type Resultado = {
   id_cliente: string
   resultado: 'aplicada' | 'conflicto' | 'duplicada' | 'rechazada'
@@ -29,17 +29,16 @@ const RESULTADOS = new Set(['aplicada', 'conflicto', 'duplicada', 'rechazada'])
 const claveAviso = (cuentaId: string, entidad: Entidad) => `${cuentaId}/${entidad}`
 const claveOperacion = (cuentaId: string, operacion: Entrada) => `${cuentaId}/${operacion.entidad}/${operacion.registro_id}/${operacion.tipo}`
 
-async function guardarSiEsVisita(usuarioId: string, captura: Captura) {
-  const { operacion } = captura
-  if (operacion.entidad === 'visita') await guardarCaptura(usuarioId, { ...captura, operacion })
+async function guardarPersistida(usuarioId: string, captura: Captura) {
+  await guardarCaptura(usuarioId, captura)
 }
 
-async function eliminarSiEsVisita(usuarioId: string, captura: Captura) {
-  if (captura.operacion.entidad === 'visita') await eliminarCaptura(usuarioId, captura.operacion.id_cliente)
+async function eliminarPersistida(usuarioId: string, captura: Captura) {
+  await eliminarCaptura(usuarioId, captura.operacion.id_cliente)
 }
 
 export function useColaOperaciones(usuarioId: string | undefined, token: string | undefined) {
-  const estado = useRef<EstadoCola>({ capturas: [], enviando: false, cargadaVisitas: false, guardando: new Set() })
+  const estado = useRef<EstadoCola>({ capturas: [], enviando: false, cargada: false, guardando: new Set() })
   const [vista, setVista] = useState<{ usuarioId?: string; capturas: Captura[]; avisos: Record<string, string>; revision: number }>({ capturas: [], avisos: {}, revision: 0 })
   const publicar = useCallback((actual: typeof estado.current, avisos: Record<string, string> = {}) => {
     if (actual !== estado.current) return
@@ -84,8 +83,8 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
             const r = porId.get(c.operacion.id_cliente)
             if (r?.motivo === 'VISIT_EVIDENCE_PENDING' && c.operacion.entidad === 'visita') return
             return r?.resultado === 'rechazada'
-              ? guardarSiEsVisita(usuarioId, { ...c, rechazada: true })
-              : eliminarSiEsVisita(usuarioId, c)
+              ? guardarPersistida(usuarioId, { ...c, rechazada: true })
+              : eliminarPersistida(usuarioId, c)
           }))
           actual.capturas = actual.capturas.flatMap((c) => {
             const resultado = porId.get(c.operacion.id_cliente)
@@ -111,7 +110,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
           const deshabilitada = error instanceof ApiError && error.code === 'ACCOUNT_DISABLED'
           if (deshabilitada) {
             const ids = new Set(lote.map((c) => c.operacion.id_cliente))
-            await Promise.all(lote.map((c) => guardarSiEsVisita(usuarioId, { ...c, rechazada: true })))
+            await Promise.all(lote.map((c) => guardarPersistida(usuarioId, { ...c, rechazada: true })))
             actual.capturas = actual.capturas.map((c) => ids.has(c.operacion.id_cliente) ? { ...c, rechazada: true } : c)
           }
           for (const entidad of new Set(lote.map((c) => c.operacion.entidad))) {
@@ -140,7 +139,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
 
   useEffect(() => {
     if (estado.current.usuarioId === usuarioId) return
-    const actual: EstadoCola = { usuarioId, capturas: [], enviando: false, cargadaVisitas: false, guardando: new Set() }
+    const actual: EstadoCola = { usuarioId, capturas: [], enviando: false, cargada: false, guardando: new Set() }
     estado.current = actual
     if (!usuarioId) return
 
@@ -148,7 +147,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       if (estado.current !== actual) return
       actual.capturas.push(...capturas.sort((a, b) => a.operacion.actualizado_en.localeCompare(b.operacion.actualizado_en)
         || a.operacion.tipo.localeCompare(b.operacion.tipo)))
-      actual.cargadaVisitas = true
+      actual.cargada = true
       publicar(actual)
       void enviar()
     }).catch(() => publicar(actual))
@@ -165,7 +164,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
   const agregar = async (cuentaId: string, entrada: Entrada) => {
     const actual = estado.current
     if (!usuarioId || actual.usuarioId !== usuarioId) throw new Error('Vuelve a iniciar sesión.')
-    if (entrada.entidad === 'visita' && !actual.cargadaVisitas) throw new Error('El almacenamiento de visitas todavía no está disponible.')
+    if (!actual.cargada) throw new Error('El almacenamiento de capturas todavía no está disponible.')
     const clave = claveOperacion(cuentaId, entrada)
     if (actual.guardando.has(clave) || actual.capturas.some((c) => claveOperacion(c.cuentaId, c.operacion) === clave)) {
       throw new Error('Esta acción ya está pendiente de sincronización.')
@@ -173,21 +172,17 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
     const captura: Captura = { cuentaId, operacion: {
       ...entrada, id_cliente: crypto.randomUUID(), actualizado_en: new Date().toISOString(),
     } }
-    if (entrada.entidad === 'visita') {
-      actual.guardando.add(clave)
-      try {
-        await guardarSiEsVisita(usuarioId, captura)
-      } catch {
-        throw new Error('No pudimos guardar en este dispositivo. Conserva el formulario abierto y vuelve a intentar.')
-      } finally {
-        actual.guardando.delete(clave)
-      }
+    actual.guardando.add(clave)
+    try {
+      await guardarPersistida(usuarioId, captura)
+    } catch {
+      throw new Error('No pudimos guardar en este dispositivo. Conserva el formulario abierto y vuelve a intentar.')
+    } finally {
+      actual.guardando.delete(clave)
     }
     actual.capturas.push(captura)
-    notificar(entrada.entidad === 'visita' ? 'Captura guardada en este dispositivo. Pendiente de sincronizar.' : 'Cambio pendiente de sincronizar en esta pestaña. Mantén CuidaRed abierta.', 'info')
-    publicar(actual, { [claveAviso(cuentaId, entrada.entidad)]: entrada.entidad === 'visita'
-      ? 'Captura guardada en este dispositivo y pendiente de sincronización.'
-      : 'Captura pendiente de sincronización en esta pestaña.' })
+    notificar('Captura guardada en este dispositivo. Pendiente de sincronizar.', 'info')
+    publicar(actual, { [claveAviso(cuentaId, entrada.entidad)]: 'Captura guardada en este dispositivo y pendiente de sincronización.' })
     void enviar()
   }
 
@@ -198,7 +193,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
     const reanudadas = actual.capturas.filter((c) => c.rechazada && c.cuentaId === cuentaId && c.operacion.entidad === entidad)
     actual.enviando = true
     try {
-      await Promise.all(reanudadas.map(({ operacion }) => guardarSiEsVisita(usuarioId, { cuentaId, operacion })))
+      await Promise.all(reanudadas.map(({ operacion }) => guardarPersistida(usuarioId, { cuentaId, operacion })))
       const ids = new Set(reanudadas.map((c) => c.operacion.id_cliente))
       actual.capturas = actual.capturas.map((c) => ids.has(c.operacion.id_cliente) ? { cuentaId, operacion: c.operacion } : c)
     } catch {
@@ -216,7 +211,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
     const descartadas = actual.capturas.filter((c) => c.rechazada && c.cuentaId === cuentaId && c.operacion.entidad === entidad)
     actual.enviando = true
     try {
-      await Promise.all(descartadas.map((c) => eliminarSiEsVisita(usuarioId, c)))
+      await Promise.all(descartadas.map((c) => eliminarPersistida(usuarioId, c)))
       const ids = new Set(descartadas.map((c) => c.operacion.id_cliente))
       actual.capturas = actual.capturas.filter((c) => !ids.has(c.operacion.id_cliente))
       publicar(actual, { [clave]: 'Se descartaron las capturas rechazadas.' })

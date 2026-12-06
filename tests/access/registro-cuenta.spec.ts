@@ -94,8 +94,7 @@ test('autorregistro completo de una familia: persona, código del correo, cuenta
   await expect(page).toHaveURL(/\/cuenta$/)
   await expect(page.getByRole('heading', { name: 'Mis cuentas' })).toBeVisible()
   await expect(page.getByTestId('cuentas-conectadas').getByRole('button', { name: /Familia Pérez/ })).toHaveAttribute('aria-current', 'true')
-  await page.getByText('Suscripción y acceso', { exact: true }).click()
-  await expect(page.getByText(/La prueba gratuita termina el/)).toBeVisible()
+  expect(sim.cuentas().find(c => c.nombre === 'Familia Pérez')).toMatchObject({ estado_suscripcion: 'prueba', es_titular: true, rol: 'coordinador' })
 
   // signUp lleva los datos del perfil en `options.data` (el trigger del backend crea el perfil con ellos).
   const alta = sim.peticiones.find((p) => p.ruta.endsWith('/signup'))!

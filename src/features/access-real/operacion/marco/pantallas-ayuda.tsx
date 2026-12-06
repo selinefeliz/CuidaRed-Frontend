@@ -65,6 +65,7 @@ function Guia({ articulo }: { articulo: ArticuloAyuda }) {
 }
 
 export function PantallaAprende() {
+  const { cuentaId } = useParams()
   const [parametros] = useSearchParams()
   const [texto, setTexto] = useState('')
   const [categoria, setCategoria] = useState('')
@@ -80,6 +81,10 @@ export function PantallaAprende() {
   if (guia) return <Guia articulo={guia} />
   const tituloLista = categoria ? temas.find((item) => item.id === categoria)?.nombre : consulta ? 'Resultados' : 'Lo más consultado'
   return <div className="grid gap-5">
+    <section aria-label={tr("Preguntas frecuentes")} className={TARJETA}>
+      <FilaLista icono="quiz" titulo={tr("Preguntas frecuentes")} descripcion="Respuestas sobre cuentas, visitas y cuidados." to={`/operacion/${cuentaId}/preguntas`}
+        derecha={<Icono nombre="chevron_right" className="flex-none text-muted" />} />
+    </section>
     <SearchInput value={texto} onChange={(event) => setTexto(event.currentTarget.value)} placeholder={tr("¿Qué quieres aprender?")} aria-label={tr("Buscar en la ayuda")} />
     <section aria-labelledby={`${prefijo}-temas`} className="grid gap-3">
       <h2 id={`${prefijo}-temas`} className="text-seccion text-ink"><Texto>{"Temas"}</Texto></h2>

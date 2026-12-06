@@ -1,6 +1,6 @@
 /*
  * marco-rediseno.spec.ts — Marco de la app conectada tras el rediseño: barra superior y secundaria, barra inferior por rol,
- * hoja «Más» (con Cerrar sesión), ayuda flotante (seis opciones) y sus pantallas, Accesibilidad (tamaño del texto), Notificaciones
+ * hoja «Más» (con Cerrar sesión), ayuda flotante (cinco accesos) y sus pantallas, Accesibilidad (tamaño del texto), Notificaciones
  * agrupadas por día y Conexión y sincronización. Corre en el proyecto `desktop`
  * (cada prueba fija su propio ancho). Mocks con page.route, como el resto de las pruebas de acceso.
  * © 2026 Equipo CuidaRed – INTEC.
@@ -17,7 +17,6 @@ test.beforeEach(({ browserName: _navegador }, testInfo) => {
 const MOVIL = { width: 390, height: 844 }
 const TITULOS = {
   aprende: 'Aprende a usar CuidaRed',
-  preguntas: 'Preguntas frecuentes',
   idioma: 'Cambiar idioma',
   soporte: 'Contactar soporte',
   tema: 'Modo claro u oscuro',
@@ -162,7 +161,7 @@ test.describe('hoja Más: cuenta', () => {
 })
 
 test.describe('ayuda flotante', () => {
-  test('abre con seis opciones, cierra con Escape y con la X, y devuelve el foco al botón', async ({ page }) => {
+  test('abre con cinco accesos, cierra con Escape y con la X, y devuelve el foco al botón', async ({ page }) => {
     await abrir(page, 'cuenta')
     const fab = page.getByRole('button', { name: 'Ayuda', exact: true })
     await expect(fab).toHaveAttribute('aria-expanded', 'false')
@@ -170,7 +169,7 @@ test.describe('ayuda flotante', () => {
     const menu = page.getByRole('dialog', { name: 'Ayuda' })
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('link')).toHaveText(Object.values(TITULOS))
-    await expect(menu.getByRole('link')).toHaveCount(6)
+    await expect(menu.getByRole('link')).toHaveCount(5)
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(fab).toBeFocused()
@@ -374,7 +373,7 @@ test.describe('pantallas secundarias', () => {
     await expect(page).toHaveURL(`${ruta}/notificaciones`)
     const region = page.getByRole('region', { name: 'Notificaciones de alertas' })
     // Fecha de cada aviso: hoy, ayer y hace cinco días (ver `haceDias`).
-    await expect(region.getByRole('heading', { level: 2 })).toHaveText(['Hoy', 'Ayer', 'Anteriores'])
+    await expect(region.getByRole('heading', { level: 2, name: /^(Hoy|Ayer|Anteriores)$/ })).toHaveText(['Hoy', 'Ayer', 'Anteriores'])
     await expect(region.getByRole('region', { name: 'Hoy' }).getByText('Tienes una alerta asignada número 1.')).toBeVisible()
     await expect(region.getByRole('region', { name: 'Ayer' }).getByText('Tienes una alerta asignada número 2.')).toBeVisible()
     await expect(region.getByRole('region', { name: 'Anteriores' }).getByText('Tienes una alerta asignada número 3.')).toBeVisible()
@@ -386,7 +385,7 @@ test.describe('pantallas secundarias', () => {
     // Cada tarjeta con alerta es un botón (tocarla abre la alerta).
     await expect(region.getByRole('list').getByRole('button')).toHaveCount(3)
     await region.getByRole('button', { name: 'Sin leer (2)' }).click()
-    await expect(region.getByRole('heading', { level: 2 })).toHaveText(['Hoy', 'Ayer'])
+    await expect(region.getByRole('heading', { level: 2, name: /^(Hoy|Ayer|Anteriores)$/ })).toHaveText(['Hoy', 'Ayer'])
     await region.getByRole('button', { name: /^Todas/ }).click()
 
     const leida = page.waitForRequest((peticion) => peticion.method() === 'POST' && /\/notificaciones-alerta\/[^/]+\/leer$/.test(new URL(peticion.url()).pathname))

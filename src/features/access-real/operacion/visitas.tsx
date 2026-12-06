@@ -240,7 +240,7 @@ function RegistroVisita({ visita, voluntario, enviar, volver, deshabilitado }: {
 function TarjetaVisita({ visita, abrir }: { visita: Visita; abrir: () => void }) {
   const titular = visita.adultos[0]
   const estado = visita.puede_confirmar_realizacion ? {texto:'Confirmar realización',tono:'warning' as const} : visita.registro_campo_en && visita.estado==='en_curso' ? {texto:'Pendiente de confirmación',tono:'warning' as const} : visita.estado === 'programada' && visita.pendiente_autorizacion ? { texto: 'Pendiente de autorización', tono: 'warning' as const } : ESTADOS[visita.estado]
-  return <Card className="grid gap-3 bg-bg">
+  return <Card className="grid min-w-0 grid-cols-1 gap-3 bg-bg">
     <div className="flex items-start gap-3">
       <IconTile><CalendarDays size={24} aria-hidden /></IconTile>
       <div className="min-w-0 flex-1">
@@ -276,7 +276,7 @@ function ResumenVisitas({ hoy, proximas, total }: { hoy?: number; proximas?: num
 function DatosVisita({ visita, enCurso }: { visita: Visita; enCurso: boolean }) {
   const estado = visita.estado === 'programada' && visita.pendiente_autorizacion ? { texto: 'Pendiente de autorización', tono: 'warning' as const } : ESTADOS[enCurso ? 'en_curso' : visita.estado]
   const quienes = visita.participantes.map(nombre).filter(Boolean).join(', ')
-  return <Card className="grid gap-3 bg-bg">
+  return <Card className="grid min-w-0 grid-cols-1 gap-3 bg-bg">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-xl font-bold wrap-anywhere">{tr(visita.razon)}</h3>
       <Badge tone={estado.tono}>{tr(estado.texto)}</Badge>
@@ -374,7 +374,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     if (tipo === 'registrar') abrir(visita.visita_id)
   }
 
-  return <section className="grid gap-4" aria-label={tr("Visitas y seguimiento")}>
+  return <section className="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={tr("Visitas y seguimiento")}>
     {(pendientes.length > 0 || cola.mensaje(cuenta.cuenta_id, 'visita')) && <div className="grid gap-2 rounded-sm border border-blue bg-blue-100 p-3" role="status">
       <p className="text-sm font-semibold">{tr(pendientes.length)}<Texto>{" pendiente(s) en esta cuenta. "}</Texto>{tr(cola.mensaje(cuenta.cuenta_id, 'visita'))}</p>
       {pendientes.length > 0 && <p className="text-sm"><Texto>{"Las capturas se guardan en este dispositivo y se sincronizan al recuperar la conexión."}</Texto></p>}
@@ -419,7 +419,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
       {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
     </>}
     {id && !visita && <Estado consulta={detalle} />}
-    {visita && ruta && <section key={visita.visita_id} className="grid gap-4">
+    {visita && ruta && <section key={visita.visita_id} className="grid min-w-0 grid-cols-1 gap-4">
       <h2 className="text-xl font-bold">{tr(registrando ? 'Registrar visita' : 'Detalle de visita')}</h2>
       {!enLinea && <p className="flex items-center gap-2 rounded-sm bg-blue-100 p-3 text-sm"><WifiOff size={18} aria-hidden /> {tr(puedeCapturar ? 'Sin conexión. Las capturas autorizadas se enviarán al reconectar.' : 'Conéctate a internet para registrar cambios.')}</p>}
       <DatosVisita visita={visita} enCurso={enCurso} />
