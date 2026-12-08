@@ -85,7 +85,7 @@ Pruebas del acceso conectado: `npx playwright test --config playwright.access.co
 
 La Ayuda flotante permanece disponible en los módulos, formularios y pantallas secundarias de la cuenta, además del perfil. El asistente conserva preguntas escritas, sugerencias, tarjetas y enlaces según los permisos actuales. Los seguimientos de alertas/cuidados se calculan en el backend, con contexto efímero por cuenta/rol y sin enviar mensajes ni datos operativos a Gemini. Consulta el [contrato del asistente](../CuidaRed-Backend/docs/ASISTENTE-CONSULTAS-Y-SEGUIMIENTO.md).
 
-Las suites de `tests/` y su configuración son parte del CI y se conservan como código de mantenimiento. Los resultados de navegador, cobertura, capturas de revisión y salidas de desarrollo son reproducibles y están excluidos para archivos nuevos mediante `.gitignore`; no deben confundirse con los iconos, fotografías, animaciones ni capturas de instalación servidos desde `public/`.
+Las suites de `tests/` y su configuración son parte del CI y se conservan como código de mantenimiento. Los resultados de navegador, cobertura, capturas de revisión y salidas de desarrollo se generan localmente y están excluidos mediante `.gitignore`; no deben confundirse con los iconos, fotografías, animaciones ni capturas de instalación servidos desde `public/`. Las capturas históricas de revisión y los documentos de diseño retirados se conservan en el historial de Git.
 
 ## Cuentas de demostración (contraseña `Demo1234`)
 

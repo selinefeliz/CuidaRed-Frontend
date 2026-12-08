@@ -1,5 +1,12 @@
 # Cambios actuales
 
+## 08/12/2026 — Limpieza de material generado e histórico
+
+- Se retiran las 172 capturas históricas de `capturas/`, tres salidas generadas de `dev-dist/` y los documentos de diseño `MEJORAS-VISTAS-PWA.md` y `REDISENO-PWA.md`. Sus referencias históricas enlazan al contenido conservado en Git. No los consume la aplicación ni el manual vigente.
+- Se limpian resultados locales antiguos de Playwright de Frontend y Backoffice. `.gitignore` ya evita publicar nuevas capturas de revisión, resultados y salidas de desarrollo. Los iconos/capturas de instalación de `public/`, imágenes del manual y originales de `Imagenes/` se conservan.
+- Las suites y configuración utilizadas por CI, contratos vigentes, licencias y migraciones se mantienen como parte del mantenimiento del proyecto.
+- Limpieza local: 1.424 archivos retirados, unos 252,22 MiB; 177 archivos versionados y el resto resultados regenerables ignorados. Compilación de producción y `verificar:cache` correctos después de retirarlos (4,01 MB de 50 MB); sin cambios en código funcional ni recursos servidos por la PWA. Se conserva la advertencia previa de tamaño de fragmentos.
+
 ## 07/12/2026 — Envío del chat y Ayuda en pantallas secundarias
 
 - `asistente.tsx` utiliza un botón circular de envío de 48 × 48 px, sin los mínimos ni rellenos del botón genérico de formularios. Campo, icono y botón quedan centrados; se conservan envío por Enter, teclado móvil, estado ocupado, desconexión y etiquetas accesibles.
@@ -190,7 +197,7 @@
 - Calendario de visitas por día/semana, con carriles para citas simultáneas; agenda con listado y tablero sobre los registros y filtros existentes.
 - Miembros dentro del marco operativo, sin perder el menú. Solicitudes se agrupa bajo Visitas y Resumen bajo Reportes, respetando los permisos de cada módulo.
 - Perfil de consulta con edición explícita y accesos reales de seguridad; avisos de alertas agrupados por fecha con filtros, contadores y lectura.
-- Alcance de la API y validación documentados en `docs/MEJORAS-VISTAS-PWA.md`. No se crean notificaciones ficticias de otros módulos.
+- Alcance de la API y validación conservados en el [registro histórico de vistas](https://github.com/selinefeliz/CuidaRed-Frontend/blob/48ab1b3a5d92351112e054d1f4314372c4d81813/docs/MEJORAS-VISTAS-PWA.md). No se crean notificaciones ficticias de otros módulos.
 - Validación final: 383 pruebas de navegador y 168 de componentes aprobadas; 1 omisión de teclado móvil en escritorio. Compilación, comprobación de tipos y arranque sin conexión correctos. Precache PWA: 2,63 MB.
 
 ## 25/11/2026 — Rediseño visual de la PWA
@@ -198,7 +205,7 @@
 - Inicio operativo con identidad de la cuenta, datos reales, indicadores por permiso, pendientes y casos prioritarios; se conservan los módulos y acciones existentes. Familias no recibe funciones de visitas.
 - Sistema visual compartido con Montserrat/Open Sans autoalojadas, Material Symbols optimizados, superficies blancas, contrastes y tipografía legible. Se adaptan perfil y expedientes a móvil y escritorio.
 - Ayuda flotante con seis opciones de diseño deshabilitadas: aprendizaje, preguntas frecuentes, idioma, soporte, modo claro/oscuro y accesibilidad. Únicamente abrir y cerrar el panel tiene comportamiento.
-- Decisiones, límites de consulta de Figma y validación documentados en `docs/REDISENO-PWA.md`. Sin cambios de contratos HTTP, base de datos ni variables privadas.
+- Decisiones, límites de consulta de Figma y validación conservados en el [registro histórico del rediseño](https://github.com/selinefeliz/CuidaRed-Frontend/blob/48ab1b3a5d92351112e054d1f4314372c4d81813/docs/REDISENO-PWA.md). Sin cambios de contratos HTTP, base de datos ni variables privadas.
 - Verificación: 371 pruebas de navegador correctas y 1 omitida; 168 de componentes correctas. Los retoques finales pasan además 42 pruebas de operación/rediseño y 10 comprobaciones del diseño final. Compilación, arranque sin conexión y caché PWA (2,61 MB) correctos.
 
 ## 25/11/2026 — Integración reciente y preparación del PR de visitas
