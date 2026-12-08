@@ -1,5 +1,20 @@
 # Cambios actuales
 
+## 07/12/2026 — Envío del chat y Ayuda en pantallas secundarias
+
+- `asistente.tsx` utiliza un botón circular de envío de 48 × 48 px, sin los mínimos ni rellenos del botón genérico de formularios. Campo, icono y botón quedan centrados; se conservan envío por Enter, teclado móvil, estado ocupado, desconexión y etiquetas accesibles.
+- `portal.tsx` mantiene una sola Ayuda flotante por cuenta en módulos, formularios, detalles, suscripción y pantallas de ayuda. Su posición respeta la presencia de la barra inferior y se reserva espacio al final del contenido. Perfil ya utiliza el mismo componente fuera del Portal. Se conserva el reinicio de conversación al cambiar identidad/cuenta/rol/permisos.
+- `.gitignore` excluye nuevas capturas de revisión, salidas del Service Worker de desarrollo, cobertura y caché TypeScript. Las pruebas fuente se conservan porque forman parte del CI; los recursos PWA, manuales y migraciones no son archivos descartables.
+- Validación visual del envío en móvil/escritorio, dimensiones y centrado del icono, navegación de Ayuda por quince pantallas y el formulario de necesidad; 36 recorridos dirigidos aprobados tras ajustar una expectativa de prueba al radio calculado de Tailwind 4. Tipos, lint sin errores, 236 pruebas de componentes, compilación y presupuesto de caché correctos (4,01 MB de 50 MB).
+- Regresión de acceso conectado: 670 variantes, con 580 aprobadas y 83 omitidas por la configuración de las suites en la ejecución completa. Seis expectativas previas exigían ocultar Ayuda; se actualizaron al comportamiento solicitado y sus seis reejecuciones pasaron. La actualización de marca falló una vez en paralelo y pasó al repetirla aislada, sin cambiar su implementación ni su prueba. Total: 587 escenarios comprobados, con esa intermitencia de marca documentada.
+
+## 07/12/2026 — Seguimientos naturales dentro del chat
+
+- El chat conserva filtros mínimos devueltos por el servidor para preguntas como «¿Y la semana pasada?». Una pregunta nueva no arrastra silenciosamente al adulto anterior; la selección, tarjetas antiguas y paginación mantienen el contexto de su propio intercambio. Cuenta/rol/permisos siguen desmontando la conversación efímera.
+- Aclaración y paginación de cuidadores dentro del diálogo, sin un selector permanente ni cambios en el modelo de Gemini. Se mantienen las consultas rápidas, enlaces autorizados, español/English y aviso médico. Las notas se muestran también ante cero coincidencias para explicar fechas ausentes y el alcance de los totales.
+- Pruebas nuevas de escritura libre, cambio de período, selección de cuidador, ausencia de registros y limpieza por cuenta/rol/permisos. Contrato y reglas en `CuidaRed-Backend/docs/ASISTENTE-CONSULTAS-Y-SEGUIMIENTO.md`.
+- Verificación: 24 recorridos del chat móvil/escritorio y 236 pruebas de componentes aprobados; tipos, lint sin errores, compilación y caché PWA correctos (4,01 MB de 50 MB). Se conservan advertencias previas de lint y tamaño de fragmentos. Seis consultas adicionales desde la PWA se conectaron a Express real con Auth/RPC/Gemini sintéticos, sin servicios externos ni datos reales. No se repitió la batería completa de acceso conectado en esta entrega.
+
 ## 05/12/2026 — Verificación para publicar la integración
 
 - Batería completa de acceso conectado: 571 recorridos aprobados en móvil/escritorio y 83 variantes omitidas según las reglas de las suites, sin fallos. Se verifican catálogos publicados, persistencia offline, recuperación de límites HTTP, Ayuda, acceso, visitas, agenda, soporte y suscripciones con servicios interceptados.

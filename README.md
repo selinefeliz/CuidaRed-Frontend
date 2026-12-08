@@ -83,6 +83,10 @@ La API Express en `../CuidaRed-Backend/` valida tokens y sesión actual. Usa RPC
 
 Pruebas del acceso conectado: `npx playwright test --config playwright.access.config.ts`. Se interceptan Auth y API; no se envían correos ni se modifica una base real. Para instalar el navegador de pruebas: `npx playwright install chromium --only-shell`.
 
+La Ayuda flotante permanece disponible en los módulos, formularios y pantallas secundarias de la cuenta, además del perfil. El asistente conserva preguntas escritas, sugerencias, tarjetas y enlaces según los permisos actuales. Los seguimientos de alertas/cuidados se calculan en el backend, con contexto efímero por cuenta/rol y sin enviar mensajes ni datos operativos a Gemini. Consulta el [contrato del asistente](../CuidaRed-Backend/docs/ASISTENTE-CONSULTAS-Y-SEGUIMIENTO.md).
+
+Las suites de `tests/` y su configuración son parte del CI y se conservan como código de mantenimiento. Los resultados de navegador, cobertura, capturas de revisión y salidas de desarrollo son reproducibles y están excluidos para archivos nuevos mediante `.gitignore`; no deben confundirse con los iconos, fotografías, animaciones ni capturas de instalación servidos desde `public/`.
+
 ## Cuentas de demostración (contraseña `Demo1234`)
 
 Se muestran únicamente con `VITE_AUTH_MODE=demo` durante desarrollo. Sus datos y contraseñas son simulados y no se migran a la identidad real. La configuración Playwright histórica habilita este modo explícitamente; no reutilizar un servidor ya iniciado en otro modo.

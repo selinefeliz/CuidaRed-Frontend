@@ -41,3 +41,23 @@ test('la ayuda cabe con poca altura y texto ampliado; cerrar devuelve el foco', 
   await page.keyboard.press('Escape')
   await expect(abrir).toBeFocused()
 })
+
+test('hay una sola ayuda flotante en módulos, pantallas secundarias y formularios', async ({ page }) => {
+  await abrirOperacion(page, 'necesidades')
+  const ayuda = page.getByRole('button', { name: 'Ayuda', exact: true })
+  for (const seccion of ['necesidades', 'agenda', 'visitas', 'solicitudes-visita', 'reportes', 'auditoria', 'suscripcion', 'notificaciones', 'conexion', 'aprende', 'preguntas', 'idioma', 'tema', 'accesibilidad', 'soporte']) {
+    await page.goto(`${ruta}/${seccion}`)
+    await expect(ayuda).toHaveCount(1)
+    await expect(ayuda).toBeInViewport({ ratio: 1 })
+  }
+  await page.goto(`${ruta}/necesidades`)
+  await page.getByRole('button', { name: 'Registrar necesidad', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Registrar necesidad', exact: true })).toBeVisible()
+  await expect(ayuda).toHaveCount(1)
+  await ayuda.click()
+  const menu = page.getByRole('dialog', { name: 'Ayuda', exact: true })
+  await expect(menu.getByRole('button', { name: 'Asistente operativo' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Contactar soporte' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ayuda).toBeFocused()
+})

@@ -8,7 +8,7 @@ import { usePreferencias } from '@/i18n/preferencias'
 import { fechaCorta, hora12 } from '@/domain/dates'
 import { api, ApiError } from '../../client'
 import { useConexionReal } from '../controles'
-import { destinoAsistente, NOMBRES_DETALLES, NOMBRES_MODULOS, type ConfigAsistente, type ContextoAsistente, type RespuestaAsistente } from './asistente-modelo'
+import { destinoAsistente, esContinuacionAsistente, NOMBRES_DETALLES, NOMBRES_MODULOS, type ConfigAsistente, type ContextoAsistente, type RespuestaAsistente } from './asistente-modelo'
 
 interface Persona { id: string; nombre: string }
 interface Mensaje { id: string; pregunta: string; hora: string; respuesta?: RespuestaAsistente; error?: string }
@@ -58,16 +58,20 @@ export function Asistente({ contexto, raiz, abierto, cerrar }: { contexto: Conte
     log.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   }, [mensajes, ocupado, abierto])
   const ultimo = [...mensajes].reverse().find(m => m.respuesta)?.respuesta
-  const preguntar = async (pregunta: string, tema?: string, persona?: Persona, paginaAdultos?: number) => {
+  const preguntar = async (pregunta: string, tema?: string, persona?: Persona, paginaAdultos?: number, cuidador?: Persona, paginaCuidadores?: number, origenConsulta = ultimo) => {
     if (enviando.current || !enLinea || !config || errorConfig || !pregunta.trim()) return
     enviando.current = true
-    const id = crypto.randomUUID(), orden = ++secuencia.current, elegida = persona ?? adulto
+    const id = crypto.randomUUID(), orden = ++secuencia.current, elegida = persona ?? (esContinuacionAsistente(pregunta) ? adulto : undefined)
     setMensajes(actual => [...actual.slice(-11), { id, pregunta, hora: new Date().toISOString() }]); setOcupado(true); setMensaje('')
     try {
       const respuesta = await api<RespuestaAsistente>(`${base}/asistente/consulta`, token, 'POST', {
-        mensaje: pregunta.trim(), ...(tema && { tema }), ...(ultimo?.tema && { anterior: ultimo.tema }), idioma,
-        ...(elegida && { adulto_id: elegida.id }), ...(ultimo?.requiere_adulto && !persona && { seleccion_adulto: true }),
+        mensaje: pregunta.trim(), ...(tema && { tema }), ...(origenConsulta?.tema && { anterior: origenConsulta.tema }), idioma,
+        ...(elegida && { adulto_id: elegida.id }), ...((origenConsulta?.requiere_adulto || persona) && { seleccion_adulto: true }),
         ...(paginaAdultos && { pagina_adultos: paginaAdultos, seleccion_adulto: true }),
+        ...(origenConsulta?.contexto && { contexto: origenConsulta.contexto }),
+        ...(cuidador && { cuidador_id: cuidador.id }),
+        ...((origenConsulta?.requiere_cuidador || cuidador) && { seleccion_cuidador: true }),
+        ...(paginaCuidadores && { pagina_cuidadores: paginaCuidadores, seleccion_cuidador: true }),
       })
       if (orden !== secuencia.current) return
       if (respuesta.modo !== 'privado' || typeof respuesta.respuesta !== 'string' || !Array.isArray(respuesta.tarjetas) || !Array.isArray(respuesta.enlaces)) throw new Error('Respuesta no disponible.')
@@ -107,10 +111,11 @@ export function Asistente({ contexto, raiz, abierto, cerrar }: { contexto: Conte
                 <h3 className="text-sm font-semibold wrap-anywhere" translate="no">{t.titulo}</h3>{t.subtitulo && <p className="text-sm text-ink-2 wrap-anywhere" translate="no">{t.subtitulo}</p>}
                 {(t.estado || t.prioridad) && <p className="text-sm text-ink-2">{t.prioridad && <><Texto>Prioridad </Texto>{tr(t.prioridad)} · </>}{t.estado && tr(t.estado.replaceAll('_', ' '))}</p>}
                 {t.fecha && <time dateTime={t.fecha} className="text-xs text-muted">{fechaCorta(t.fecha)}{t.hora && ` · ${t.hora}`}</time>}
-                {m.respuesta?.requiere_adulto && t.adulto_id ? <Button size="sm" variant="outline" disabled={ocupado} onClick={() => { void preguntar(t.titulo, m.respuesta?.tema, { id: t.adulto_id!, nombre: t.titulo }) }}><Texto>Elegir a esta persona</Texto></Button> : vinculo(t.enlace, String(i))}
+                {m.respuesta?.requiere_adulto && t.adulto_id ? <Button size="sm" variant="outline" disabled={ocupado} onClick={() => { void preguntar(t.titulo, m.respuesta?.tema, { id: t.adulto_id!, nombre: t.titulo }, undefined, undefined, undefined, m.respuesta) }}><Texto>Elegir a esta persona</Texto></Button> : m.respuesta?.requiere_cuidador && t.cuidador_id ? <Button size="sm" variant="outline" disabled={ocupado} onClick={() => { void preguntar(t.titulo, m.respuesta?.tema, undefined, undefined, { id: t.cuidador_id!, nombre: t.titulo }, undefined, m.respuesta) }}><Texto>Elegir cuidador</Texto></Button> : vinculo(t.enlace, String(i))}
               </li>)}</ul>}
-              {m.respuesta.pagina_adultos && m.respuesta.pagina_adultos.total > 1 && <div className="flex flex-wrap gap-2"><Button size="sm" variant="ghost" disabled={ocupado || m.respuesta.pagina_adultos.actual <= 1} onClick={() => { void preguntar(tr('Ver personas anteriores'), m.respuesta?.tema, undefined, m.respuesta!.pagina_adultos!.actual - 1) }}><Texto>Anterior</Texto></Button><Button size="sm" variant="outline" disabled={ocupado || m.respuesta.pagina_adultos.actual >= m.respuesta.pagina_adultos.total} onClick={() => { void preguntar(tr('Ver otras personas'), m.respuesta?.tema, undefined, m.respuesta!.pagina_adultos!.actual + 1) }}><Texto>Ver otras personas</Texto></Button></div>}
-              {m.respuesta.nota && !!m.respuesta.total && <p className="text-xs text-muted" translate="no">{m.respuesta.nota}</p>}
+              {m.respuesta.pagina_adultos && m.respuesta.pagina_adultos.total > 1 && <div className="flex flex-wrap gap-2"><Button size="sm" variant="ghost" disabled={ocupado || m.respuesta.pagina_adultos.actual <= 1} onClick={() => { void preguntar(tr('Ver personas anteriores'), m.respuesta?.tema, undefined, m.respuesta!.pagina_adultos!.actual - 1, undefined, undefined, m.respuesta) }}><Texto>Anterior</Texto></Button><Button size="sm" variant="outline" disabled={ocupado || m.respuesta.pagina_adultos.actual >= m.respuesta.pagina_adultos.total} onClick={() => { void preguntar(tr('Ver otras personas'), m.respuesta?.tema, undefined, m.respuesta!.pagina_adultos!.actual + 1, undefined, undefined, m.respuesta) }}><Texto>Ver otras personas</Texto></Button></div>}
+              {m.respuesta.pagina_cuidadores && m.respuesta.pagina_cuidadores.total > 1 && <div className="flex flex-wrap gap-2"><Button size="sm" variant="ghost" disabled={ocupado || m.respuesta.pagina_cuidadores.actual <= 1} onClick={() => { void preguntar(tr('Ver cuidadores anteriores'), m.respuesta?.tema, undefined, undefined, undefined, m.respuesta!.pagina_cuidadores!.actual - 1, m.respuesta) }}><Texto>Anterior</Texto></Button><Button size="sm" variant="outline" disabled={ocupado || m.respuesta.pagina_cuidadores.actual >= m.respuesta.pagina_cuidadores.total} onClick={() => { void preguntar(tr('Ver otros cuidadores'), m.respuesta?.tema, undefined, undefined, undefined, m.respuesta!.pagina_cuidadores!.actual + 1, m.respuesta) }}><Texto>Ver otros cuidadores</Texto></Button></div>}
+              {m.respuesta.nota && typeof m.respuesta.total === 'number' && <p className="text-xs text-muted" translate="no">{m.respuesta.nota}</p>}
               <nav aria-label={tr('Enlaces de la respuesta')} className="flex flex-wrap gap-1">{m.respuesta.enlaces.map((e, i) => vinculo(e, `modulo-${i}`))}</nav>
               <time dateTime={m.respuesta.generado_en} className="text-xs text-muted">{hora12(m.respuesta.generado_en)}</time>
             </>}
@@ -122,8 +127,8 @@ export function Asistente({ contexto, raiz, abierto, cerrar }: { contexto: Conte
         {errorConfig ? <><Aviso tipo="error">{tr(errorConfig)}</Aviso><Button variant="outline" size="sm" onClick={() => setRecarga(n => n + 1)}><Texto>Reintentar</Texto></Button></> : !config && enLinea && <p role="status" className="text-sm text-muted"><Texto>Preparando tus consultas…</Texto></p>}
         {!enLinea && <Aviso tipo="advertencia" role="status"><Texto>Conéctate a Internet para consultar datos actuales. El asistente no guarda ni envía consultas sin conexión.</Texto></Aviso>}
         {config && !errorConfig && <details open={mensajes.length === 0}><summary className="min-h-10 cursor-pointer text-sm text-navy"><Texto>Ideas para preguntar</Texto></summary><div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto py-1">{config.sugerencias.map(s => <button key={s.tema} type="button" disabled={ocupado || !enLinea} onClick={() => { void preguntar(s.pregunta, s.tema) }} className="min-h-12 rounded-pill border border-line-soft bg-bg px-3 py-2 text-left text-sm text-navy hover:border-primary hover:bg-blue-100 disabled:opacity-50">{s.pregunta}</button>)}</div></details>}
-        <form onSubmit={enviar} className="flex items-end gap-2"><label className="min-w-0 flex-1"><span className="sr-only"><Texto>Escribe tu mensaje</Texto></span><textarea ref={entrada} value={mensaje} maxLength={800} rows={1} disabled={ocupado || !enLinea || !config || !!errorConfig} placeholder={tr('Escribe un mensaje…')} onChange={e => setMensaje(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void preguntar(mensaje) } }} className="max-h-24 min-h-12 w-full resize-none rounded-2xl border border-line bg-bg px-3 py-3 text-base text-ink" /></label>
-          <Button type="submit" fullWidth={false} aria-label={tr('Enviar mensaje')} disabled={ocupado || !enLinea || !config || !!errorConfig || !mensaje.trim()} className="size-12 flex-none rounded-full p-0"><Icono nombre="send" /></Button></form>
+        <form onSubmit={enviar} className="grid grid-cols-[minmax(0,1fr)_48px] items-center gap-2"><label className="block min-w-0"><span className="sr-only"><Texto>Escribe tu mensaje</Texto></span><textarea ref={entrada} value={mensaje} maxLength={800} rows={1} disabled={ocupado || !enLinea || !config || !!errorConfig} placeholder={tr('Escribe un mensaje…')} onChange={e => setMensaje(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void preguntar(mensaje) } }} className="block h-12 min-h-12 w-full resize-none rounded-2xl border border-line bg-bg px-3 py-[11px] text-base leading-6 text-ink" /></label>
+          <button type="submit" aria-label={tr('Enviar mensaje')} title={tr('Enviar mensaje')} disabled={ocupado || !enLinea || !config || !!errorConfig || !mensaje.trim()} className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-transparent bg-navy p-0 text-white transition-colors hover:enabled:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-55"><Icono nombre="send" tamano={22} /></button></form>
         <p id={ayudaId} className="text-xs leading-relaxed text-muted"><Texto>Asistente operativo de CuidaRed. No emite diagnósticos ni prescripciones médicas.</Texto></p>
       </footer>
     </div>

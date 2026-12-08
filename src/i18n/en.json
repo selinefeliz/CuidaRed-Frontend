@@ -5821,5 +5821,9 @@
   "Contraseñas iguales": "Passwords match",
   "Correo verificado.": "Email verified.",
   "¿Ya te invitaron?": "Already invited?",
-  "Iniciar sesión para aceptar una invitación": "Sign in to accept an invitation"
+  "Iniciar sesión para aceptar una invitación": "Sign in to accept an invitation",
+  "Elegir cuidador": "Choose caregiver",
+  "Ver otros cuidadores": "View other caregivers",
+  "Ver cuidadores anteriores": "View previous caregivers",
+  "vencida": "overdue"
 }

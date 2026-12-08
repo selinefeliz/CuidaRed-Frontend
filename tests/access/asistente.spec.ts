@@ -59,6 +59,18 @@ test('se integra en Ayuda, conserva sus opciones y consulta tarjetas con enlaces
   await expect(page.getByRole('link', { name: 'Cambiar idioma', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Asistente operativo', exact: true }).click()
   const chat = page.getByRole('dialog', { name: 'Asistente CuidaRed', exact: true })
+  const envio = chat.getByRole('button', { name: 'Enviar mensaje', exact: true })
+  const campo = chat.getByRole('textbox', { name: 'Escribe tu mensaje', exact: true })
+  expect(await envio.evaluate(e => parseFloat(getComputedStyle(e).borderTopLeftRadius))).toBeGreaterThanOrEqual(24)
+  const boton = (await envio.boundingBox())!, entrada = (await campo.boundingBox())!
+  expect(boton.width).toBe(48); expect(boton.height).toBe(48)
+  expect(Math.abs(boton.y + boton.height / 2 - entrada.y - entrada.height / 2)).toBeLessThanOrEqual(1)
+  const icono = (await envio.locator('svg').boundingBox())!
+  expect(Math.abs(icono.x + icono.width / 2 - boton.x - boton.width / 2)).toBeLessThanOrEqual(1)
+  expect(Math.abs(icono.y + icono.height / 2 - boton.y - boton.height / 2)).toBeLessThanOrEqual(1)
+  await campo.fill('¿Cómo están las alertas?')
+  await expect(envio).toBeEnabled()
+  await chat.screenshot({ path: info.outputPath('asistente-envio.png'), scale: 'css' })
   await expect(chat).toContainText('No emite diagnósticos ni prescripciones médicas.')
   await expect(chat.getByText('Contexto de la consulta')).toHaveCount(0)
   await expect(chat.getByText(/Modo privado|Gemini/)).toHaveCount(0)
@@ -108,7 +120,8 @@ test('envía el adulto seleccionado, evita duplicados y permite corregir una con
   await chat.getByRole('button', { name: 'Enviar mensaje', exact: true }).click()
   await expect(chat.getByRole('button', { name: 'Enviar mensaje', exact: true })).toBeDisabled()
   await expect(chat.getByRole('alert')).toContainText('Tu información no se ha modificado.')
-  expect(f.preguntas).toHaveLength(3); expect(f.preguntas[2].adulto_id).toBe(id)
+  // Una nueva pregunta no arrastra silenciosamente la persona de la consulta anterior.
+  expect(f.preguntas).toHaveLength(3); expect(f.preguntas[2].adulto_id).toBeUndefined()
   await expect(chat.getByRole('textbox', { name: 'Escribe tu mensaje', exact: true })).toHaveValue('Mis tareas de hoy')
   f.controles.fallar = false
   await chat.getByRole('button', { name: 'Enviar mensaje', exact: true }).click()

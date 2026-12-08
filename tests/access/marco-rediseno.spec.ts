@@ -200,8 +200,10 @@ test.describe('ayuda flotante', () => {
       await expect(cabecera.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
       await expect(cabecera.getByRole('link', { name: 'Volver' })).toBeVisible()
       await expect(barraInferior(page)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(0)
-        // Volver regresa a la pantalla desde la que se abrió la ayuda.
+      // La ayuda también permanece disponible en las pantallas secundarias, sin duplicarse.
+      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(1)
+      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toBeInViewport({ ratio: 1 })
+      // Volver regresa a la pantalla desde la que se abrió la ayuda.
       await cabecera.getByRole('link', { name: 'Volver' }).click()
       await expect(page).toHaveURL(`${ruta}/cuenta`)
       await expect(barraInferior(page)).toBeVisible()
@@ -342,14 +344,15 @@ test.describe('ayuda flotante', () => {
 })
 
 test.describe('pantallas secundarias', () => {
-  test('un módulo fuera de las pestañas muestra volver + título y no tiene barra inferior ni ayuda', async ({ page }) => {
+  test('un módulo fuera de las pestañas muestra volver, título y ayuda sin barra inferior', async ({ page }) => {
     await abrir(page, 'reportes', { rol: 'administrador' })
     const cabecera = page.getByRole('banner')
     await expect(cabecera.getByRole('heading', { level: 1, name: 'Reportes y estadísticas' })).toBeVisible()
     await expect(cabecera.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', `${ruta}/cuenta`)
     await expect(cabecera.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0)
     await expect(barraInferior(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toBeInViewport({ ratio: 1 })
   })
 
   test('en pantallas anchas Volver, título y acciones están en la cabecera de contenido y la ayuda sigue abajo a la derecha', async ({ page }) => {

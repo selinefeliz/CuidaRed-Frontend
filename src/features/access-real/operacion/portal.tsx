@@ -127,7 +127,6 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
     masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(true)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
     {tr(barraInferior)}
-    <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} />
     <HojaMas abierta={masAbierto} cerrar={cerrarMas} raiz={raiz} modulos={adicionales.length ? adicionales : visible.filter((modulo) => modulo.id !== 'cuenta')}
       conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(false)}
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
@@ -136,7 +135,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
   return <ContextoPantallaSecundaria value={fijarSubvista}><div className={cn('min-h-dvh bg-bg', cuenta && 'md:grid md:grid-cols-[80px_minmax(0,1fr)] lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]')}>
     <a href="#contenido-operativo" className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2"><Texto>{"Saltar al contenido"}</Texto></a>
     {cuenta && <MenuLateral raiz={raiz} cuenta={cuenta} modulos={visible} conSuscripcion={puedeConsultarSuscripcion(cuenta)} conDatosCuenta={conDatosCuenta} />}
-    <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+12px)] md:pb-0')}>
+    <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+96px)] md:pb-24')}>
       {principal ? <BarraSuperior titulo={tr(titulo)} {...datosCabecera} /> : <BarraSecundaria titulo={tr(titulo)} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
       <CabeceraEscritorio titulo={tr(titulo)} {...datosCabecera}
         volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/${pantalla === 'preguntas' ? 'aprende' : 'cuenta'}`} historial={!!pantalla && pantalla !== 'preguntas' && !subvista} accion={subvista?.accion} />} />
@@ -172,7 +171,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
         </div>}
       </main>
     </div>
-    {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} sinBarraInferior />}
+    {cuenta && <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} sinBarraInferior={!principal} />}
     {tr(complementos)}
   </div></ContextoPantallaSecundaria>
 }
